@@ -1,0 +1,1365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fetch: a file skills game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#DCE1E8; --clip:#E7EAEF; --paper:#FFFFFF; --ink:#1D2333; --muted:#5B6476;
+  --line:rgba(29,35,51,.13); --line-strong:rgba(29,35,51,.32);
+  --manila:#E6C26C; --manila-deep:#C9A24A; --blue:#2C4EC0; --blue-soft:rgba(44,78,192,.12);
+  --stamp:#C23B2E; --green:#2A8556; --slip-bg:#FBE7E4; --good-bg:#E2F3EA;
+  --fw-bg:#FFFFFF; --fw-bar:#EEF0F4; --fw-side:#F4F5F8; --fw-line:rgba(29,35,51,.12); --zebra:rgba(29,35,51,.035);
+  --sel:#2D63E2; --sel-soft:rgba(45,99,226,.15); --onpath:rgba(29,35,51,.09);
+  --file:#FFFFFF; --file-line:rgba(29,35,51,.35); --folder:#6EA4E0; --folder-front:#92C0F0;
+  --shadow:0 14px 34px -16px rgba(20,25,40,.45); --wshadow:0 18px 40px -18px rgba(20,25,40,.55);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#14171C; --clip:#1B1F26; --paper:#242932; --ink:#E9ECF2; --muted:#A3AABA;
+    --line:rgba(233,236,242,.11); --line-strong:rgba(233,236,242,.3);
+    --manila:#C9A456; --manila-deep:#A9853A; --blue:#8AA2FF; --blue-soft:rgba(138,162,255,.16);
+    --stamp:#FF7B6B; --green:#5FD199; --slip-bg:rgba(255,123,107,.12); --good-bg:rgba(95,209,153,.12);
+    --fw-bg:#262B34; --fw-bar:#2D333D; --fw-side:#22272F; --fw-line:rgba(233,236,242,.1); --zebra:rgba(233,236,242,.03);
+    --sel:#4F7EF0; --sel-soft:rgba(79,126,240,.24); --onpath:rgba(233,236,242,.1);
+    --file:#E8EBF2; --file-line:rgba(0,0,0,.35); --folder:#4F86C9; --folder-front:#6EA2DF;
+    --shadow:0 14px 34px -16px rgba(0,0,0,.7); --wshadow:0 18px 44px -16px rgba(0,0,0,.75);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14171C; --clip:#1B1F26; --paper:#242932; --ink:#E9ECF2; --muted:#A3AABA;
+  --line:rgba(233,236,242,.11); --line-strong:rgba(233,236,242,.3);
+  --manila:#C9A456; --manila-deep:#A9853A; --blue:#8AA2FF; --blue-soft:rgba(138,162,255,.16);
+  --stamp:#FF7B6B; --green:#5FD199; --slip-bg:rgba(255,123,107,.12); --good-bg:rgba(95,209,153,.12);
+  --fw-bg:#262B34; --fw-bar:#2D333D; --fw-side:#22272F; --fw-line:rgba(233,236,242,.1); --zebra:rgba(233,236,242,.03);
+  --sel:#4F7EF0; --sel-soft:rgba(79,126,240,.24); --onpath:rgba(233,236,242,.1);
+  --file:#E8EBF2; --file-line:rgba(0,0,0,.35); --folder:#4F86C9; --folder-front:#6EA2DF;
+  --shadow:0 14px 34px -16px rgba(0,0,0,.7); --wshadow:0 18px 44px -16px rgba(0,0,0,.75);
+  color-scheme:dark;
+}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--ink);font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+[hidden]{display:none !important}
+button{font:inherit;color:inherit}
+.btn{border:1px solid var(--line-strong);background:var(--paper);border-radius:999px;padding:.55em 1.15em;font-weight:700;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn.small{padding:.3em .85em;font-size:14px}
+.btn:focus-visible,.tb:focus-visible,.drawer:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.screen{height:100%}
+
+/* ---------- menu ---------- */
+#menu{overflow:auto}
+.menu-wrap{max-width:1080px;margin:0 auto;padding:36px 28px 48px}
+.menu-top{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.menu-top h1{margin:0;font-size:clamp(48px,7vw,84px);line-height:.9;letter-spacing:-.03em}
+.menu-top p{margin:.5em 0 0;color:var(--muted);font-size:19px;max-width:36em}
+.cabinet{margin-top:34px;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:30px 22px}
+.drawer{position:relative;background:var(--manila);border-radius:4px 12px 12px 12px;padding:20px 20px 18px;cursor:pointer;text-align:left;border:none;box-shadow:var(--shadow);min-height:168px;display:flex;flex-direction:column;gap:6px;color:#2A2412;transition:transform .15s}
+.drawer::before{content:"";position:absolute;left:0;top:-15px;height:16px;width:46%;background:var(--manila);border-radius:9px 9px 0 0}
+.drawer:nth-child(3n+2)::before{left:27%}
+.drawer:nth-child(3n)::before{left:auto;right:0;border-radius:9px 9px 0 0}
+.drawer:hover:not(.locked){transform:translateY(-4px)}
+.drawer .dn{font-size:14px;font-weight:700;opacity:.7}
+.drawer h3{margin:0;font-size:24px;line-height:1.1}
+.drawer p{margin:0;font-size:15px;opacity:.82}
+.drawer .dstars{margin-top:auto;font-size:20px;letter-spacing:2px;color:#8C5E00}
+.drawer.locked{filter:grayscale(.7);opacity:.55;cursor:not-allowed}
+.menu-foot{margin-top:34px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:15px}
+
+/* ---------- game layout ---------- */
+#game{display:grid;grid-template-rows:auto 1fr;height:100%}
+.hud{display:flex;align-items:center;gap:18px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--clip)}
+.hud .brand{font-weight:700;font-size:20px}
+.hud .stitle{color:var(--muted)}
+.rdots{display:flex;gap:7px;flex:1;justify-content:center}
+.rdot{width:11px;height:11px;border-radius:50%;background:var(--line)}
+.rdot.cur{box-shadow:0 0 0 2px var(--blue);background:var(--paper)}
+.rdot.s3{background:var(--green)} .rdot.s2{background:var(--manila-deep)} .rdot.s1{background:var(--stamp)}
+.main{display:grid;grid-template-columns:330px minmax(0,1fr);min-height:0}
+.clip{background:var(--clip);border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+.desk{position:relative;overflow:hidden;background:var(--bg);background-image:radial-gradient(var(--line) 1px,transparent 1.4px);background-size:24px 24px}
+.deskempty{position:absolute;inset:0;display:grid;place-items:center}
+
+/* request card */
+.req{position:relative;background:var(--paper);border-radius:6px 6px 14px 14px;padding:18px 18px 16px;box-shadow:var(--shadow);border-top:7px solid var(--manila)}
+.req.shake{animation:shake .42s}
+@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.who{display:flex;align-items:center;gap:11px}
+.avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;flex:none}
+.sig{font-family:Caveat,"Segoe Print","Bradley Hand",cursive;font-size:27px;line-height:1}
+.role{display:block;font-size:13px;color:var(--muted)}
+.rtext{font-size:17px;line-height:1.5;margin:12px 0 4px}
+.caret{display:inline-block;width:2px;height:1.05em;background:var(--blue);vertical-align:-3px;margin-left:1px;animation:caret 1s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
+.tok{display:inline;padding:0 .25em;border-radius:.25em;background:var(--blue-soft);font-weight:700;white-space:nowrap}
+.fetchzone{margin-top:12px;border:2px dashed var(--line-strong);border-radius:12px;padding:14px;text-align:center;color:var(--muted);transition:background .15s,border-color .15s;font-size:15px}
+.fetchzone.over{border-color:var(--blue);background:var(--blue-soft);color:var(--ink)}
+.got{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px}
+.got span{background:var(--good-bg);color:var(--ink);border-radius:999px;padding:1px 10px;font-size:13px}
+.prog{margin-top:12px;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.pbar{flex:1;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--green);transition:width .3s}
+.parline{margin-top:14px;display:flex;align-items:center;gap:10px;font-size:14px}
+.parline b{font-size:16px}
+.slots{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+.slot{width:12px;height:12px;border-radius:50%;border:2px solid var(--line-strong)}
+.slot.used{background:var(--blue);border-color:var(--blue)}
+.slot.over{background:var(--stamp);border-color:var(--stamp)}
+.req-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.stamp{position:absolute;right:16px;top:12px;border:3px solid var(--stamp);color:var(--stamp);font-weight:700;letter-spacing:.14em;padding:1px 10px;border-radius:6px;transform:rotate(-11deg);font-size:20px;animation:stamp .38s cubic-bezier(.2,1.6,.4,1);background:var(--paper)}
+@keyframes stamp{from{transform:rotate(-11deg) scale(2.4);opacity:0}}
+.resline{margin-top:10px;font-weight:700}
+.resline .st{color:var(--manila-deep);letter-spacing:2px}
+.note{border-radius:12px;padding:11px 14px;background:var(--paper);border-left:5px solid var(--blue);font-size:15.5px;line-height:1.45;box-shadow:var(--shadow)}
+.note.slip{border-color:var(--stamp);background:var(--slip-bg)}
+.note.good{border-color:var(--green);background:var(--good-bg)}
+.queue{font-size:14px;color:var(--muted)}
+.queue h4{margin:0 0 4px;font-size:13px}
+.queue div{padding:2px 0}
+.queue .done{text-decoration:line-through;opacity:.7}
+
+/* ---------- finder window ---------- */
+.fwin{position:absolute;display:flex;flex-direction:column;background:var(--fw-bg);border-radius:12px;box-shadow:var(--wshadow);border:1px solid var(--fw-line);overflow:hidden;min-width:440px;min-height:300px;font-size:13.5px}
+.ftitle{height:32px;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--fw-bar);cursor:grab;user-select:none;flex:none}
+.ftitle:active{cursor:grabbing}
+.ftname{flex:1;text-align:center;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fwin.active .ftname{color:var(--ink)}
+.is-win .ftname{text-align:left}
+.dots{display:flex;gap:7px}
+.dots i{width:12px;height:12px;border-radius:50%;background:var(--line-strong)}
+.fwin.active .dots i:nth-child(1){background:#FF5F57}
+.fwin.active .dots i:nth-child(2){background:#FEBC2E}
+.fwin.active .dots i:nth-child(3){background:#28C840}
+.wclose{cursor:pointer}
+.winctl{display:flex;margin-right:-12px}
+.winctl i{width:38px;height:32px;display:grid;place-items:center;font-style:normal;color:var(--muted)}
+.winctl .wclose:hover{background:#E81123;color:#fff}
+.ftool{display:flex;gap:6px;align-items:center;padding:6px 10px;background:var(--fw-bar);border-bottom:1px solid var(--fw-line);flex:none;flex-wrap:wrap}
+.tb{height:28px;min-width:30px;padding:0 8px;border:1px solid var(--fw-line);background:var(--fw-bg);border-radius:7px;display:inline-flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;font-size:13px;color:var(--ink)}
+.tb:hover:not(:disabled){border-color:var(--line-strong)}
+.tb:disabled{opacity:.38;cursor:default}
+.tb svg{width:16px;height:16px}
+.seg{display:flex;border:1px solid var(--fw-line);border-radius:7px;overflow:hidden}
+.seg button{border:none;border-right:1px solid var(--fw-line);background:var(--fw-bg);height:26px;width:34px;display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.seg button:last-child{border-right:none}
+.seg button svg{width:16px;height:16px}
+.seg button.on{background:var(--sel);color:#fff}
+.fsearch{margin-left:auto;display:flex;align-items:center;gap:6px;border:1px solid var(--fw-line);border-radius:7px;padding:0 8px;height:28px;background:var(--fw-bg);width:170px}
+.fsearch svg{width:14px;height:14px;color:var(--muted);flex:none}
+.fsearch input{border:none;outline:none;background:transparent;flex:1;font:inherit;font-size:13.5px;color:var(--ink);min-width:0}
+.fsearch:focus-within{border-color:var(--sel);box-shadow:0 0 0 3px var(--sel-soft)}
+.fscope{display:flex;gap:6px;align-items:center;padding:6px 12px;font-size:13px;border-bottom:1px solid var(--fw-line);background:var(--fw-side);flex-wrap:wrap;flex:none}
+.fscope .lab{color:var(--muted);margin-left:6px}
+.fscope .lab:first-child{margin-left:0}
+.chip{border:1px solid var(--fw-line);background:var(--fw-bg);border-radius:999px;padding:1px 10px;cursor:pointer;font-size:13px}
+.chip.on{background:var(--sel);color:#fff;border-color:var(--sel)}
+.fmain{flex:1;display:flex;min-height:0}
+.fside{width:150px;flex:none;background:var(--fw-side);border-right:1px solid var(--fw-line);padding:6px;overflow:auto}
+.fside h4{margin:8px 8px 3px;font-size:11.5px;color:var(--muted)}
+.sb{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:6px;cursor:default;white-space:nowrap}
+.sb svg{width:16px;height:16px;color:var(--sel);flex:none}
+.sb.on{background:var(--onpath);font-weight:700}
+.fcontent{flex:1;overflow:auto;position:relative;min-width:0;user-select:none;-webkit-user-select:none}
+.ficons{display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px 4px;padding:12px;min-height:100%}
+.fi{width:110px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 3px;border-radius:8px;cursor:default}
+.fi svg{width:46px;height:46px;pointer-events:none}
+.fi .lbl{font-size:12.5px;text-align:center;line-height:1.25;padding:0 4px;border-radius:4px;overflow-wrap:anywhere;max-width:100%}
+.fi.sel{background:var(--sel-soft)}
+.fi.sel .lbl{background:var(--sel);color:#fff}
+.flist{min-width:560px;min-height:100%}
+.fhead,.fr{display:grid;grid-template-columns:minmax(180px,2.2fr) minmax(150px,1.4fr) 76px minmax(110px,1fr);align-items:center;padding:0 10px;gap:8px}
+.flist.searching .fhead,.flist.searching .fr{grid-template-columns:minmax(170px,2fr) minmax(90px,1fr) minmax(150px,1.3fr) 76px minmax(100px,.9fr)}
+.fhead{position:sticky;top:0;background:var(--fw-bg);border-bottom:1px solid var(--fw-line);height:30px;z-index:1}
+.fhead button,.fhead span{background:none;border:none;text-align:left;font:inherit;font-size:12.5px;color:var(--muted);font-weight:700;padding:4px 6px;border-radius:5px;white-space:nowrap}
+.fhead button{cursor:pointer}
+.fhead button.on{color:var(--ink);background:var(--onpath)}
+.fhead button:hover{background:var(--onpath)}
+.fr{height:28px;white-space:nowrap}
+.fr>span{overflow:hidden;text-overflow:ellipsis}
+.fr:nth-child(even){background:var(--zebra)}
+.fr.sel{background:var(--sel);color:#fff}
+.fr .nm{display:flex;gap:7px;align-items:center}
+.fr .nm svg{width:16px;height:18px;flex:none;pointer-events:none}
+.fr .dim{color:var(--muted)}
+.fr.sel .dim{color:#fff;opacity:.8}
+.fcols{display:flex;height:100%;min-width:max-content}
+.fcol{width:188px;border-right:1px solid var(--fw-line);overflow-y:auto;padding:4px;flex:none}
+.fc{display:flex;align-items:center;gap:7px;padding:3px 6px;border-radius:5px;white-space:nowrap;cursor:default}
+.fc svg{width:16px;height:18px;flex:none;pointer-events:none}
+.fc .lbl{overflow:hidden;text-overflow:ellipsis}
+.fc .chev{margin-left:auto;color:var(--muted)}
+.fc.onpath{background:var(--onpath)}
+.fc.sel{background:var(--sel);color:#fff}
+.fc.sel .chev{color:#fff}
+.fprev{width:230px;padding:14px;flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12.5px;overflow:auto}
+.fprev dl{margin:4px 0 0;width:100%;display:grid;grid-template-columns:auto 1fr;gap:2px 8px}
+.fprev dt{color:var(--muted)} .fprev dd{margin:0}
+.fstatus{display:flex;align-items:center;gap:10px;padding:3px 10px;border-top:1px solid var(--fw-line);background:var(--fw-bar);font-size:12.5px;min-height:30px;flex:none}
+.fpath{display:flex;align-items:center;flex:1;overflow:hidden;white-space:nowrap}
+.crumb{border:none;background:none;padding:2px 6px;border-radius:5px;cursor:pointer;font:inherit;color:inherit;display:inline-flex;gap:4px;align-items:center}
+.crumb svg{width:13px;height:13px}
+.crumb:hover{background:var(--onpath)}
+.psep{color:var(--muted)}
+.fcount{color:var(--muted);white-space:nowrap}
+.emptymsg{color:var(--muted);padding:28px;text-align:center;font-size:14px}
+.drop{outline:2px solid var(--sel);outline-offset:-2px;background:var(--sel-soft) !important}
+.rename-input{font:inherit;font-size:12.5px;width:100%;border:2px solid var(--sel);border-radius:4px;padding:0 3px;background:var(--fw-bg);color:var(--ink);text-align:center;outline:none}
+.fr .rename-input,.fc .rename-input{text-align:left;width:auto;flex:1}
+.spot{position:relative;z-index:3;animation:spot 1.1s ease-in-out 4}
+@keyframes spot{50%{box-shadow:0 0 0 3px var(--manila),0 0 0 9px rgba(230,194,108,.4)}}
+
+/* overlays */
+.dragghost{position:fixed;left:0;top:0;pointer-events:none;z-index:999;display:flex;align-items:center;gap:7px;background:var(--fw-bg);border:1px solid var(--fw-line);border-radius:9px;padding:4px 10px 4px 6px;box-shadow:var(--wshadow);font-size:13px;white-space:nowrap}
+.dragghost svg{width:22px;height:24px}
+.dragghost .count{background:var(--stamp);color:#fff;border-radius:999px;padding:0 7px;font-weight:700;font-size:12px}
+.cmenu{position:fixed;z-index:900;min-width:200px;background:var(--fw-bg);border:1px solid var(--fw-line);border-radius:9px;box-shadow:var(--wshadow);padding:5px;font-size:14px}
+.cmi{padding:5px 10px;border-radius:6px;cursor:default;display:flex;justify-content:space-between;gap:16px}
+.cmi:hover{background:var(--sel);color:#fff}
+.cmi .k{opacity:.6}
+.csep{height:1px;background:var(--fw-line);margin:4px 2px}
+.ql{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,14,24,.28);z-index:500}
+.qlcard{width:min(470px,92%);background:var(--fw-bg);border-radius:14px;overflow:hidden;box-shadow:var(--wshadow);animation:pop .2s ease-out}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+.qlhead{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;background:var(--fw-bar);border-bottom:1px solid var(--fw-line);font-size:14px}
+.qlhead .qn{font-weight:700;flex:1}
+.qlhead .qk{color:var(--muted);font-size:13px}
+.qlbody{padding:18px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.qimg{width:100%;max-width:400px;border-radius:8px;display:block}
+.qcap{font-size:13px;color:var(--muted)}
+.qdoc{width:100%;background:#fff;color:#1d2333;border-radius:6px;padding:18px 20px;font-size:14px;line-height:1.55;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);font-family:Georgia,"Times New Roman",serif}
+.fprev .qdoc{padding:10px 12px;font-size:11.5px;max-height:190px;overflow:hidden}
+.fprev .qimg{max-width:200px}
+.qgrid{border-collapse:collapse;font-size:13px;width:100%;background:#fff;color:#1d2333}
+.qgrid td{border:1px solid #d5d9e0;padding:3px 8px}
+
+.overlay{position:fixed;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);z-index:950;padding:20px;overflow:auto}
+.card{background:var(--paper);border-radius:8px 8px 22px 22px;border-top:9px solid var(--manila);padding:26px 30px;max-width:600px;width:100%;box-shadow:var(--shadow);animation:pop .25s ease-out}
+.card h2{margin:0 0 4px;font-size:34px;line-height:1.08;letter-spacing:-.015em}
+.card .kicker{margin:0;color:var(--muted);font-size:15px}
+.card p{margin:.7em 0}
+.card .howbox{background:var(--clip);border-radius:12px;padding:12px 16px;font-size:16.5px}
+.card .keys{font-size:14px;color:var(--muted)}
+kbd{font-family:inherit;font-size:.9em;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--paper)}
+.card-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.report{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
+.report td{padding:6px 4px;border-bottom:1px solid var(--line)}
+.report td:last-child{text-align:right;color:var(--manila-deep);letter-spacing:2px;white-space:nowrap}
+.report .num{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.bigstars{font-size:46px;letter-spacing:6px;color:var(--manila-deep);line-height:1}
+.bigstars .off{color:var(--line-strong)}
+dialog{border:none;border-radius:20px;padding:24px 26px;background:var(--paper);color:var(--ink);box-shadow:var(--shadow);width:min(440px,92vw)}
+dialog::backdrop{background:rgba(10,12,22,.45)}
+dialog h2{margin:0 0 10px}
+.set-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.set-row small{display:block;color:var(--muted);font-size:13px;line-height:1.3}
+select{font:inherit;padding:.3em .5em;border-radius:8px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue)}
+.narrow-note{display:none}
+@media (max-width:960px){
+  .main{grid-template-columns:1fr;grid-template-rows:auto minmax(420px,1fr)}
+  .clip{border-right:none;border-bottom:1px solid var(--line);max-height:46vh}
+  .queue{display:none}
+  .narrow-note{display:block;font-size:13px;color:var(--muted)}
+  .fside{width:118px}
+}
+@media (prefers-reduced-motion: reduce){
+  .req.shake{animation:none;outline:3px solid var(--stamp)}
+  .spot{animation:none;box-shadow:0 0 0 3px var(--manila)}
+  .stamp,.card,.qlcard{animation:none}
+}
+.allgames{display:inline-block;margin-bottom:10px;font-size:15px;font-weight:700;color:var(--muted);text-decoration:none}
+.allgames:hover{color:var(--ink);text-decoration:underline}
+</style>
+</head>
+<body>
+<section id="menu" class="screen">
+  <div class="menu-wrap">
+    <div class="menu-top">
+      <div>
+        <a class="allgames" id="allGames" href="index.html">← All games</a>
+        <h1>Fetch</h1>
+        <p>People need their files. Find them, move them, sort them out, in as few moves as you can.</p>
+      </div>
+      <button class="btn small" id="openSettings">Settings</button>
+    </div>
+    <div class="cabinet" id="cabinet"></div>
+    <div class="menu-foot"><span id="menuTotal"></span></div>
+  </div>
+</section>
+
+<section id="game" class="screen" hidden>
+  <div class="hud">
+    <button class="btn small" id="toMenu">Menu</button>
+    <span class="brand">Fetch</span>
+    <span class="stitle" id="stitle"></span>
+    <div class="rdots" id="rdots"></div>
+  </div>
+  <div class="main">
+    <aside class="clip" id="clip">
+      <div id="reqWrap"></div>
+      <div class="note" id="note" aria-live="polite"></div>
+      <div class="queue" id="queue"></div>
+      <p class="narrow-note">Fetch works best on a wide screen with a mouse or trackpad.</p>
+    </aside>
+    <div class="desk" id="desk"></div>
+  </div>
+</section>
+
+<div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
+
+<dialog id="settings">
+  <h2>Settings</h2>
+  <div class="set-row"><label for="sSound">Sound</label><input type="checkbox" id="sSound"></div>
+  <div class="set-row"><label for="sDbl">Double-click speed<small>How quickly the second click has to follow the first.</small></label>
+    <select id="sDbl"><option value="650">Relaxed</option><option value="450">Standard</option><option value="320">Quick</option></select></div>
+  <div class="set-row"><label for="sUnlock">Unlock every shift<small>For teachers, or anyone who wants to skip ahead.</small></label><input type="checkbox" id="sUnlock"></div>
+  <div class="set-row"><span>Progress</span><button class="btn small" id="sReset">Reset progress</button></div>
+  <div class="card-actions"><button class="btn primary" id="sClose">Done</button></div>
+</dialog>
+
+<script>
+(() => {
+'use strict';
+/* ================= helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+let RNG = Math.random;
+const pick = a => a[Math.floor(RNG() * a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(RNG() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const tok = s => `<span class="tok">${esc(s)}</span>`;
+const listAnd = a => a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ', and ' + a[a.length - 1];
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || '') || /Mac OS X/.test(navigator.userAgent);
+const MOD = isMac ? '⌘' : 'Ctrl';
+const modDown = e => isMac ? e.metaKey : e.ctrlKey;
+const RENAME_KEY = isMac ? 'Return' : 'F2';
+const TRASH_KEYS = isMac ? '⌘-Delete' : 'Delete';
+
+/* ================= storage & sound ================= */
+const KEY = 'fetch:v1';
+let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+const data = { progress: Object.assign({}, saved.progress), settings: Object.assign({ sound: true, dbl: 450, unlockAll: false }, saved.settings) };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
+let actx = null;
+function tone(f, d = .16, type = 'sine', v = .1, delay = 0) {
+  if (!data.settings.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d + .03);
+  } catch (e) {}
+}
+const sfx = {
+  move() { tone(660, .08, 'triangle', .05); },
+  drop() { tone(520, .1, 'sine', .08); tone(780, .12, 'sine', .05, .05); },
+  slip() { tone(210, .2, 'triangle', .09); tone(180, .24, 'triangle', .06, .07); },
+  stamp() { tone(110, .12, 'square', .07); tone(880, .3, 'sine', .08, .08); tone(1320, .35, 'sine', .05, .16); },
+  hint() { tone(990, .12, 'sine', .05); }
+};
+
+/* ================= file system ================= */
+const KB = 1024, MB = 1048576, GB = 1073741824;
+const KIND = { folder: 'Folder', pdf: 'PDF document', docx: 'Word document', jpg: 'JPEG image', png: 'PNG image', mp3: 'MP3 audio', mov: 'QuickTime movie', mp4: 'MPEG-4 movie', xlsx: 'Excel spreadsheet', txt: 'Plain text', dmg: 'Disk image' };
+const COLR = { pdf: '#D2453D', docx: '#2F64D6', jpg: '#2C9AD1', png: '#1E9E98', mp3: '#9257D6', mov: '#E07A1F', mp4: '#E07A1F', xlsx: '#1E8A4C', txt: '#6B7385', dmg: '#59606E' };
+const EMOJI = { 'Chile ristra': '🌶️', 'Sunflowers': '🌻', 'Tomatoes': '🍅', 'Squash blossoms': '🌼', 'Parade float': '🎉', 'Mariachi band': '🎺', 'Dancers': '💃', 'Fireworks': '🎆', 'Food booth': '🌮', 'Sunset over the gorge': '🌄', 'Hollyhocks': '🌸', 'Dog in the snow': '🐕', 'River rafting': '🛶', 'Hot air balloons': '🎈', 'Camping': '⛺', 'Hiking': '🥾', 'Farmers market': '🥕', 'Swimming hole': '🏊', 'Rodeo': '🤠', 'Picnic': '🧺', 'Thunderstorm': '⛈️', 'Rainbow': '🌈', 'Ski valley': '⛷️', 'Luminarias': '🕯️', 'Snowy mesa': '🏔️', 'Hot cocoa': '☕', 'Snowman': '⛄', 'Birthday cake': '🎂', 'Graduation': '🎓', 'Baby cousin': '👶', 'Abuelo laughing': '👴', 'Mountains': '⛰️', 'Night sky': '✨', 'Desert': '🏜️', 'Screenshot': '🖥️' };
+let FS = null, uid = 0;
+const node = id => FS.nodes.get(id);
+const kidsOf = id => node(id).kids;
+function T(y, m, d, h = 10, mi = 0) { return new Date(y, m - 1, d, h, mi).getTime(); }
+function rT(a, b) { return Math.floor(a + RNG() * (b - a)); }
+function mkNode(name, type, parent, o = {}) {
+  const id = 'n' + (++uid);
+  FS.nodes.set(id, { id, name, type, parent, kids: type === 'folder' ? [] : null, size: o.size || 0, mod: o.mod || rT(T(2025, 3, 1), T(2026, 10, 1)), content: o.content || '', subject: o.subject || '', orig: o.orig || null });
+  if (parent) node(parent).kids.push(id);
+  return id;
+}
+const folder = (name, parent) => mkNode(name, 'folder', parent);
+function file(name, parent, o = {}) { return mkNode(name, name.split('.').pop().toLowerCase(), parent, o); }
+function pathIds(id) { const a = []; let n = node(id); while (n) { a.unshift(n.id); n = n.parent ? node(n.parent) : null; } return a; }
+function isInside(id, anc) { let n = node(id); while (n) { if (n.id === anc) return true; n = n.parent ? node(n.parent) : null; } return false; }
+function byPath(p) {
+  const parts = p.split('/'); let cur = parts[0] === 'Trash' ? FS.trash : FS.home;
+  for (let i = parts[0] === 'Trash' ? 1 : 0; i < parts.length; i++) {
+    const k = kidsOf(cur).find(id => node(id).name === parts[i]);
+    if (!k) throw new Error('Missing ' + p);
+    cur = k;
+  }
+  return cur;
+}
+function descendants(id) { const out = []; const walk = i => kidsOf(i).forEach(k => { out.push(k); if (node(k).kids) walk(k); }); walk(id); return out; }
+const isProtected = id => FS.prot.has(id);
+const inTrash = id => isInside(id, FS.trash) && id !== FS.trash;
+
+function buildWorld() {
+  FS = { nodes: new Map(), prot: new Set() }; uid = 0;
+  const home = folder('Home', null); FS.home = home;
+  const trash = mkNode('Trash', 'folder', null); FS.trash = trash;
+  const desktop = folder('Desktop', home), docs = folder('Documents', home), dl = folder('Downloads', home), pics = folder('Pictures', home), music = folder('Music', home), movies = folder('Movies', home);
+  FS.fav = [desktop, docs, dl, pics, music, movies];
+  [home, trash, ...FS.fav].forEach(i => FS.prot.add(i));
+  const d = (s = 18, e = 70) => ({ size: rT(s * KB, e * KB) });
+  file('To do.txt', desktop, { size: 2 * KB, mod: T(2026, 10, 19, 8, 12), content: 'Call Tía Rosa about the posole recipe. Pay invoice 0409. File the receipts. Clean up Downloads!' });
+  file('Screenshot 2026-10-14.png', desktop, { size: 1.4 * MB, mod: T(2026, 10, 14, 9, 41), subject: 'Screenshot' });
+  // Documents
+  const letters = folder('Letters', docs), recipes = folder('Recipes', docs), taxes = folder('Taxes', docs), work = folder('Work', docs), school = folder('School', docs);
+  file('Letter to landlord.docx', letters, Object.assign(d(), { content: 'Dear Mr. Romero, The kitchen faucet has been dripping since September. Could someone take a look this week? Thank you.' }));
+  file('Thank you note.docx', letters, Object.assign(d(), { content: 'Dear Tía Rosa, Thank you for the beautiful ristra. It is hanging by the front door.' }));
+  file('Cover letter.docx', letters, Object.assign(d(), { content: 'I am applying for the front desk position at the public library. I enjoy helping people find what they need.' }));
+  const RECIPES = {
+    'Green chile stew.docx': 'Roast six green chiles and peel them. Brown pork shoulder with onion and garlic, add potatoes and chile, and simmer for two hours.',
+    'Biscochitos.docx': 'Cream lard with sugar and anise seed. Add flour and a splash of brandy. Roll thin, cut into shapes, and dust with cinnamon sugar.',
+    'Posole.docx': 'Soak dried posole overnight. Simmer with red chile pods, pork, oregano, and garlic until the kernels bloom.',
+    'Calabacitas.docx': 'Sauté squash, sweet corn, and green chile in butter. Finish with a handful of cheese.',
+    'Blue corn muffins.docx': 'Mix blue cornmeal, flour, honey, and buttermilk. Fold in toasted piñon nuts and bake until golden.',
+    'Sopaipillas.docx': 'Flour, baking powder, salt, and warm water. Roll, cut into squares, and fry until puffed. Serve with honey.'
+  };
+  Object.keys(RECIPES).forEach(n => file(n, recipes, Object.assign(d(), { content: RECIPES[n], mod: rT(T(2025, 5, 1), T(2026, 10, 15)) })));
+  file('Atole.docx', trash, Object.assign(d(), { content: 'Whisk blue corn masa into warm milk with a little sugar and cinnamon. Stir until thick.', orig: recipes }));
+  const t24 = folder('2024', taxes), t25 = folder('2025', taxes); folder('2026', taxes);
+  file('1040 Return 2024.pdf', t24, { size: 410 * KB, mod: T(2025, 4, 2), content: 'Form 1040, tax year 2024.' });
+  file('W-2 2024.pdf', t24, { size: 120 * KB, mod: T(2025, 2, 1), content: 'Wage and tax statement, 2024.' });
+  file('1040 Return 2025.pdf', t25, { size: 436 * KB, mod: T(2026, 4, 9), content: 'Form 1040, tax year 2025.' });
+  file('W-2 2025.pdf', t25, { size: 118 * KB, mod: T(2026, 1, 30), content: 'Wage and tax statement, 2025.' });
+  const inv = folder('Invoices', work);
+  const invDates = shuffle([T(2026, 1, 14), T(2026, 2, 20), T(2026, 3, 9), T(2026, 4, 27), T(2026, 6, 3), T(2026, 7, 18), T(2026, 8, 30), T(2026, 10, 6)].map(t => t + rT(0, 6 * 3600000)));
+  FS.invoices = invDates.map((t, i) => file(`Invoice 040${i + 1}.pdf`, inv, { size: rT(90 * KB, 240 * KB), mod: t, content: `Invoice 040${i + 1}. Graphic design services. Due in 30 days.` }));
+  file('Budget 2026.xlsx', work, { size: 44 * KB, mod: T(2026, 9, 28), content: 'Budget 2026: supplies, printing, travel, events.' });
+  const notes = folder('Meeting notes', work), n25 = folder('2025', notes), n26 = folder('2026', notes);
+  const dec = folder('December', n25), sep = folder('September', n26), oct = folder('October', n26);
+  file('Staff meeting 12-10.txt', dec, { size: 3 * KB, mod: T(2025, 12, 10, 15), content: 'Holiday schedule. Office closes the 24th through the 1st.' });
+  file('Staff meeting 09-09.txt', sep, { size: 4 * KB, mod: T(2026, 9, 9, 15), content: 'Budget review. The new printer arrives next week.' });
+  file('Staff meeting 09-23.txt', sep, { size: 4 * KB, mod: T(2026, 9, 23, 15), content: 'Fall open house planning. Volunteers needed for the welcome table.' });
+  file('Staff meeting 10-07.txt', oct, { size: 5 * KB, mod: T(2026, 10, 7, 15), content: 'The parking lot will be repaved the week of the 20th. Please park on the street.' });
+  file('Staff meeting 10-21.txt', oct, { size: 3 * KB, mod: T(2026, 10, 21, 15), content: 'Costume contest on the 31st. Bring a dish to share.' });
+  const engl = folder('ENGL 1110', school), biol = folder('BIOL 1140', school);
+  file('Syllabus.pdf', engl, { size: 220 * KB, mod: T(2026, 8, 18), content: 'ENGL 1110 Composition. Essays due every three weeks.' });
+  file('Essay draft.docx', engl, Object.assign(d(), { mod: T(2026, 9, 30), content: 'Draft: Growing up between two languages.' }));
+  file('Essay final.docx', engl, Object.assign(d(), { mod: T(2026, 10, 12), content: 'Final: Growing up between two languages, revised.' }));
+  file('Syllabus.pdf', biol, { size: 260 * KB, mod: T(2026, 8, 19), content: 'BIOL 1140 Biology for health sciences. Weekly labs.' });
+  file('Lab report 1.docx', biol, Object.assign(d(), { mod: T(2026, 9, 15), content: 'Lab 1: Microscope basics and onion cells.' }));
+  file('Lab report 2.docx', biol, Object.assign(d(), { mod: T(2026, 10, 9), content: 'Lab 2: Enzymes and temperature.' }));
+  // Downloads
+  const img = (n, s, t) => file(n, dl, { size: rT(2.2 * MB, 4.6 * MB), mod: t, subject: s });
+  img('IMG_4410.jpg', 'Sunset over the gorge', T(2026, 10, 2, 19)); img('IMG_4411.jpg', 'Hollyhocks', T(2026, 10, 2, 19, 5)); img('IMG_4412.jpg', 'Dog in the snow', T(2026, 10, 3, 8));
+  file('receipt-gas.pdf', dl, { size: 64 * KB, mod: T(2026, 10, 4), content: 'Gas station receipt. $41.20.' });
+  file('receipt-groceries.pdf', dl, { size: 88 * KB, mod: T(2026, 10, 11), content: 'Grocery receipt. Tortillas, chile, coffee. $63.85.' });
+  file('receipt-hardware.pdf', dl, { size: 71 * KB, mod: T(2026, 10, 8), content: 'Hardware store receipt. Faucet washer, $3.49.' });
+  file('Resume.docx', dl, { size: 38 * KB, mod: T(2026, 9, 2), content: 'Resume. Experience: front desk, customer service.' });
+  file('Resume (1).docx', dl, { size: 39 * KB, mod: T(2026, 9, 25), content: 'Resume, updated. Experience: front desk, customer service, scheduling.' });
+  file('song-demo.mp3', dl, { size: 6.8 * MB, mod: T(2026, 9, 12) });
+  file('Taos trail map.pdf', dl, { size: 2.9 * MB, mod: T(2026, 8, 22), content: 'Trail map: Devisadero Loop, West Rim Trail, Williams Lake.' });
+  file('invoice_0409.pdf', dl, { size: 132 * KB, mod: T(2026, 10, 16), content: 'Invoice 0409. Printing for the open house.' });
+  file('installer.dmg', dl, { size: 186 * MB, mod: T(2026, 7, 2) });
+  // Pictures
+  const p25 = folder('2025', pics), p26 = folder('2026', pics), wall = folder('Wallpapers', pics);
+  const photos = (f, subjects, a, b, start) => shuffle(subjects.slice()).map((s, i) => file(`IMG_${start + i}.jpg`, f, { size: rT(2 * MB, 5 * MB), mod: rT(a, b), subject: s }));
+  FS.summer = photos(folder('Summer', p25), ['River rafting', 'Hot air balloons', 'Camping', 'Hiking', 'Farmers market', 'Swimming hole', 'Rodeo', 'Picnic', 'Thunderstorm', 'Rainbow'], T(2025, 6, 1), T(2025, 8, 31), 3001);
+  photos(folder('Winter', p25), ['Ski valley', 'Luminarias', 'Snowy mesa', 'Hot cocoa', 'Snowman'], T(2025, 12, 1), T(2026, 2, 28), 3120);
+  FS.fiesta = photos(folder('Fiesta', p26), ['Parade float', 'Mariachi band', 'Dancers', 'Fireworks', 'Food booth'], T(2026, 7, 24), T(2026, 7, 27), 4201);
+  FS.garden = photos(folder('Garden', p26), ['Chile ristra', 'Sunflowers', 'Tomatoes', 'Squash blossoms'], T(2026, 8, 20), T(2026, 9, 30), 4301);
+  photos(folder('Family', p26), ['Birthday cake', 'Graduation', 'Baby cousin', 'Abuelo laughing'], T(2026, 3, 1), T(2026, 9, 1), 4120);
+  ['Mountains', 'Night sky', 'Desert'].forEach((s, i) => file(s + '.png', wall, { size: rT(.8 * MB, 2.4 * MB), mod: T(2025, 4, 2 + i), subject: s }));
+  // Music, Movies
+  const albums = folder('Albums', music), memos = folder('Voice memos', music);
+  ['Cumbia mix.mp3', 'Rancheras.mp3', 'Northern New Mexico songs.mp3'].forEach(n => file(n, albums, { size: rT(4 * MB, 9 * MB) }));
+  ['Memo 01.mp3', 'Memo 02.mp3'].forEach(n => file(n, memos, { size: rT(1 * MB, 3 * MB) }));
+  const mv = [['Graduation.mov', 2.1, 2.7, 'Graduation'], ['Dog park.mov', .3, .4, 'Dog in the snow'], ['Birthday.mp4', .7, .95, 'Birthday cake'], ['Snow day.mov', 1.0, 1.5, 'Snowman']];
+  FS.movies = mv.map(([n, a, b, s]) => file(n, movies, { size: rT(a * GB, b * GB), mod: rT(T(2025, 6, 1), T(2026, 9, 1)), subject: s }));
+  FS.undo = [];
+}
+
+/* ================= icons & formatting ================= */
+const FOLDER_SVG = '<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M3 8a3 3 0 0 1 3-3h12l4 4h20a3 3 0 0 1 3 3v22a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="var(--folder)"/><path d="M3 14h42v20a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="var(--folder-front)"/></svg>';
+function iconSVG(n) {
+  if (n.type === 'folder') return FOLDER_SVG;
+  const lab = n.type.toUpperCase();
+  return `<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M7 2h19l10 10v32a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="var(--file)" stroke="var(--file-line)" stroke-width="1.4"/><path d="M26 2v10h10" fill="none" stroke="var(--file-line)" stroke-width="1.4"/><rect x="8" y="29" width="25" height="11" rx="2.5" fill="${COLR[n.type]}"/><text x="20.5" y="37.2" text-anchor="middle" font-size="${lab.length > 3 ? 6.3 : 7.4}" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">${lab}</text></svg>`;
+}
+const SIDE_ICON = {
+  Desktop: '<rect x="2" y="3" width="12" height="8" rx="1"/><path d="M6 14h4M8 11v3"/>',
+  Documents: '<path d="M4 1.5h5l3 3v10H4z"/><path d="M6 8h4M6 10.5h4"/>',
+  Downloads: '<circle cx="8" cy="8" r="6.5"/><path d="M8 4.5v6M5.5 8.5 8 11l2.5-2.5"/>',
+  Pictures: '<rect x="1.5" y="3" width="13" height="10" rx="1.5"/><circle cx="5.5" cy="6.5" r="1.2"/><path d="m2 12 4-4 3 3 2-2 3 3"/>',
+  Music: '<path d="M6 12V3l7-1.5v9"/><circle cx="4.5" cy="12" r="1.8"/><circle cx="11.5" cy="10.5" r="1.8"/>',
+  Movies: '<rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M4.5 3v10M11.5 3v10M1.5 6.3h3M1.5 9.7h3M11.5 6.3h3M11.5 9.7h3"/>',
+  Home: '<path d="M2 7.5 8 2.5l6 5"/><path d="M3.5 6.5V14h9V6.5"/>',
+  Trash: '<path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 10h6.6L12 4"/>'
+};
+const sideSVG = name => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SIDE_ICON[name] || SIDE_ICON.Documents}</svg>`;
+function fmtSize(n) { if (n.type === 'folder') return '--'; const s = n.size; return s >= GB ? (s / GB).toFixed(1) + ' GB' : s >= MB ? (s / MB).toFixed(1) + ' MB' : Math.max(1, Math.round(s / KB)) + ' KB'; }
+function fmtDate(t) { const d = new Date(t); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+function fmtDay(t) { return new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }); }
+function sortIds(ids, s) {
+  return ids.sort((a, b) => {
+    const A = node(a), B = node(b), fa = A.type === 'folder', fb = B.type === 'folder';
+    if (fa !== fb) return fa ? -1 : 1;
+    const byName = A.name.localeCompare(B.name, undefined, { numeric: true, sensitivity: 'base' });
+    let r = 0;
+    if (s.key === 'mod') r = A.mod - B.mod;
+    else if (s.key === 'size') r = fa ? 0 : A.size - B.size;
+    else if (s.key === 'kind') r = KIND[A.type].localeCompare(KIND[B.type]);
+    if (fa && s.key === 'size') return byName;
+    return (r || byName) * s.dir;
+  });
+}
+const DEFAULT_DIR = { name: 1, mod: -1, size: -1, kind: 1 };
+function previewHTML(n, big) {
+  const t = n.type;
+  if (t === 'jpg' || t === 'png') {
+    const e = EMOJI[n.subject] || '🖼️', h = (n.subject.length * 47) % 360;
+    return `<svg class="qimg" viewBox="0 0 160 106" role="img" aria-label="${esc(n.subject)}"><defs><linearGradient id="g${n.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(${h},55%,72%)"/><stop offset="1" stop-color="hsl(${(h + 40) % 360},45%,48%)"/></linearGradient></defs><rect width="160" height="106" fill="url(#g${n.id})"/><path d="M0 86 L40 62 L70 78 L110 50 L160 80 L160 106 L0 106Z" fill="rgba(0,0,0,.18)"/><text x="80" y="66" font-size="42" text-anchor="middle">${e}</text></svg><div class="qcap">${esc(n.subject)}</div>`;
+  }
+  if (t === 'mp3') { let bars = ''; for (let i = 0; i < 40; i++) { const hh = 6 + Math.abs(Math.sin(i * 1.7 + n.name.length)) * 34; bars += `<rect x="${i * 4}" y="${25 - hh / 2}" width="2.6" height="${hh}" rx="1.3" fill="#9257D6"/>`; } return `<svg class="qimg" viewBox="0 0 160 50" aria-hidden="true">${bars}</svg><div class="qcap">Audio, about ${Math.round(n.size / MB / 1)} minutes</div>`; }
+  if (t === 'mov' || t === 'mp4') return `<svg class="qimg" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" rx="4" fill="#1b1f27"/><text x="80" y="52" font-size="30" text-anchor="middle">${EMOJI[n.subject] || '🎬'}</text><circle cx="80" cy="45" r="18" fill="rgba(255,255,255,.18)"/><path d="M75 36 L89 45 L75 54Z" fill="#fff"/></svg><div class="qcap">Video</div>`;
+  if (t === 'xlsx') return `<table class="qgrid"><tr><td><b>Category</b></td><td><b>Budget</b></td></tr><tr><td>Supplies</td><td>$1,200</td></tr><tr><td>Printing</td><td>$2,450</td></tr><tr><td>Travel</td><td>$900</td></tr><tr><td>Events</td><td>$3,100</td></tr></table>`;
+  if (t === 'dmg') return `<div style="width:${big ? 90 : 60}px">${iconSVG(n)}</div><div class="qcap">An app installer. Once the app is installed, this file isn’t needed.</div>`;
+  return `<div class="qdoc">${esc(n.content || 'This document is empty.')}</div>`;
+}
+
+/* ================= windows ================= */
+const desk = $('#desk');
+const dbl = () => +data.settings.dbl;
+let wins = [], activeWin = null, winSeq = 0, zTop = 10, lastClick = { id: null, w: null, t: 0 }, press = null, drag = null, qlOpen = null, menuEl = null;
+const winById = id => wins.find(w => w.id === +id);
+const winOf = e => { const f = e.closest('.fwin'); return f ? winById(f.dataset.win) : null; };
+const ICON_GRID = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>';
+const ICON_LIST = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg>';
+const ICON_COLS = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M6 2.5v11M10.5 2.5v11"/></svg>';
+const ICON_NEWF = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 4a1 1 0 0 1 1-1h3.5l1.5 1.5h6a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z"/><path d="M8 7v4M6 9h4"/></svg>';
+const ICON_NEWW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="4.5" width="10" height="9" rx="1.5"/><path d="M4.5 4.5V2.5h10v8h-3"/></svg>';
+const ICON_UNDO = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3 2 6l3 3"/><path d="M2 6h7.5a4 4 0 0 1 0 8H7"/></svg>';
+const ICON_MAG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg>';
+function winHTML() {
+  return `<div class="ftitle">${isMac ? '<span class="dots"><i class="wclose" title="Close window"></i><i></i><i></i></span>' : ''}<span class="ftname"></span>${isMac ? '<span style="width:50px"></span>' : '<span class="winctl"><i>–</i><i>□</i><i class="wclose" title="Close window">×</i></span>'}</div>
+  <div class="ftool">
+    <button class="tb" data-a="back" title="Back">‹</button><button class="tb" data-a="fwd" title="Forward">›</button>
+    <div class="seg" role="group" aria-label="View"><button data-v="icons" title="View as Icons">${ICON_GRID}</button><button data-v="list" title="View as List">${ICON_LIST}</button><button data-v="columns" title="View as Columns">${ICON_COLS}</button></div>
+    <button class="tb" data-a="sort" title="Sort by">Sort ▾</button>
+    <button class="tb" data-a="newfolder" title="New folder">${ICON_NEWF}</button>
+    <button class="tb" data-a="newwin" title="New window">${ICON_NEWW}</button>
+    <button class="tb" data-a="undo" title="Undo (${MOD}-Z)">${ICON_UNDO}</button>
+    <label class="fsearch">${ICON_MAG}<input type="search" placeholder="Search" aria-label="Search"></label>
+  </div>
+  <div class="fscope" hidden></div>
+  <div class="fmain"><nav class="fside" aria-label="Sidebar"></nav><div class="fcontent"></div></div>
+  <div class="fstatus"><div class="fpath"></div><span class="fcount"></span></div>`;
+}
+function openWindow(at, opt = {}) {
+  const w = { id: ++winSeq, cwd: at || FS.home, view: opt.view || 'icons', sort: { key: 'name', dir: 1 }, back: [], fwd: [], sel: new Set(), anchor: null, order: [], search: { q: '', scope: 'folder', mode: 'name' }, typed: false };
+  const e = el('div', 'fwin' + (isMac ? '' : ' is-win')); e.dataset.win = w.id; e.innerHTML = winHTML(); w.el = e;
+  desk.appendChild(e);
+  const W = desk.clientWidth, H = desk.clientHeight;
+  if (wins.length === 1 && W >= 980) {
+    const a = wins[0], half = Math.floor((W - 36) / 2), hh = Math.min(560, H - 32);
+    Object.assign(a.el.style, { left: '12px', top: '14px', width: half + 'px', height: hh + 'px' });
+    Object.assign(e.style, { left: (24 + half) + 'px', top: '14px', width: half + 'px', height: hh + 'px' });
+  } else {
+    const ww = Math.min(820, W - 28), wh = Math.min(540, H - 28), off = wins.length % 3;
+    Object.assign(e.style, { left: clamp(14 + off * 50, 0, Math.max(0, W - ww)) + 'px', top: clamp(14 + off * 40, 0, Math.max(0, H - wh)) + 'px', width: ww + 'px', height: wh + 'px' });
+  }
+  wins.push(w); wireWindow(w); activate(w); render(w); updateDeskEmpty();
+  return w;
+}
+function closeWindow(w) { w.el.remove(); wins = wins.filter(x => x !== w); if (activeWin === w) activeWin = wins[wins.length - 1] || null; if (activeWin) activate(activeWin); updateDeskEmpty(); }
+function activate(w) { activeWin = w; w.el.style.zIndex = ++zTop; wins.forEach(x => x.el.classList.toggle('active', x === w)); }
+function updateDeskEmpty() {
+  let e = desk.querySelector('.deskempty');
+  if (wins.length) { if (e) e.remove(); return; }
+  if (!e) { e = el('div', 'deskempty', `<button class="btn primary">Open a window</button>`); desk.appendChild(e); e.querySelector('button').onclick = () => { stroke('newwin'); openWindow(FS.home); }; }
+}
+function wireWindow(w) {
+  const e = w.el;
+  e.addEventListener('pointerdown', () => { if (activeWin !== w) activate(w); }, true);
+  e.querySelector('.ftitle').addEventListener('pointerdown', ev => { if (ev.button !== 0 || ev.target.closest('.wclose')) return; startWinDrag(ev, w); });
+  e.querySelector('.wclose').addEventListener('click', () => closeWindow(w));
+  e.querySelector('.ftool').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.v) setView(w, b.dataset.v); else toolAction(w, b.dataset.a, b); });
+  const input = e.querySelector('.fsearch input');
+  input.addEventListener('focus', () => { w.typed = false; });
+  input.addEventListener('input', () => {
+    if (!w.typed && input.value.trim()) { w.typed = true; stroke('search'); }
+    w.search.q = input.value; w.sel = new Set(); renderContent(w);
+  });
+  input.addEventListener('keydown', ev => { if (ev.key === 'Escape') { clearSearch(w); renderContent(w); input.blur(); } });
+  e.querySelector('.fscope').addEventListener('click', ev => {
+    const c = ev.target.closest('.chip'); if (!c) return;
+    if (c.dataset.scope && c.dataset.scope !== w.search.scope) { w.search.scope = c.dataset.scope; stroke('scope'); }
+    if (c.dataset.mode && c.dataset.mode !== w.search.mode) { w.search.mode = c.dataset.mode; stroke('scope'); }
+    w.sel = new Set(); renderContent(w);
+  });
+  e.querySelector('.fside').addEventListener('click', ev => { const s = ev.target.closest('[data-folder]'); if (!s) return; clearSearch(w); navigate(w, s.dataset.folder); });
+  e.querySelector('.fpath').addEventListener('click', ev => { const c = ev.target.closest('[data-crumb]'); if (!c) return; clearSearch(w); navigate(w, c.dataset.crumb); });
+  const fc = e.querySelector('.fcontent');
+  fc.addEventListener('pointerdown', ev => contentPointerDown(ev, w));
+  fc.addEventListener('click', ev => { const h = ev.target.closest('[data-sort]'); if (h) { stroke('sort'); setSort(w, h.dataset.sort); } });
+  fc.addEventListener('contextmenu', ev => { ev.preventDefault(); contentMenu(ev, w); });
+  e.querySelector('.fside').addEventListener('contextmenu', ev => ev.preventDefault());
+}
+function startWinDrag(ev, w) {
+  ev.preventDefault();
+  const sx = ev.clientX, sy = ev.clientY, l = w.el.offsetLeft, t = w.el.offsetTop;
+  const mv = e => { w.el.style.left = clamp(l + e.clientX - sx, -w.el.offsetWidth + 120, desk.clientWidth - 80) + 'px'; w.el.style.top = clamp(t + e.clientY - sy, 0, desk.clientHeight - 40) + 'px'; };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up);
+}
+function clearSearch(w) { w.search.q = ''; const i = w.el.querySelector('.fsearch input'); if (i) i.value = ''; }
+function navigate(w, id, o = {}) {
+  if (!o.noStroke) stroke('nav');
+  if (id !== w.cwd) { w.back.push(w.cwd); w.fwd = []; w.cwd = id; }
+  w.sel = new Set(); w.anchor = null; render(w);
+}
+function setView(w, v) { if (v === w.view) return; stroke('view'); w.view = v; render(w); }
+function setSort(w, k) { w.sort = w.sort.key === k ? { key: k, dir: -w.sort.dir } : { key: k, dir: DEFAULT_DIR[k] }; render(w); }
+function toolAction(w, a, b) {
+  if (a === 'back' && w.back.length) { stroke('nav'); w.fwd.push(w.cwd); w.cwd = w.back.pop(); clearSearch(w); w.sel = new Set(); render(w); }
+  else if (a === 'fwd' && w.fwd.length) { stroke('nav'); w.back.push(w.cwd); w.cwd = w.fwd.pop(); clearSearch(w); w.sel = new Set(); render(w); }
+  else if (a === 'sort') { const r = b.getBoundingClientRect(); showMenu(r.left, r.bottom + 4, [['name', 'Name'], ['mod', 'Date Modified'], ['size', 'Size'], ['kind', 'Kind']].map(([k, l]) => ({ label: (w.sort.key === k ? '✓ ' : '\u2003') + l + (w.sort.key === k ? (w.sort.dir > 0 ? ' ▲' : ' ▼') : ''), act: () => { stroke('sort'); setSort(w, k); } }))); }
+  else if (a === 'newfolder') newFolder(w);
+  else if (a === 'newwin') { stroke('newwin'); openWindow(FS.home); }
+  else if (a === 'undo') undo();
+}
+
+function listing(w) {
+  if (w.search.q.trim()) {
+    const q = norm(w.search.q.trim()), base = w.search.scope === 'folder' ? w.cwd : FS.home;
+    return sortIds(descendants(base).filter(id => { const n = node(id); return norm(n.name).includes(q) || (w.search.mode === 'contents' && norm(n.content + ' ' + n.subject).includes(q)); }), w.sort);
+  }
+  return sortIds(kidsOf(w.cwd).slice(), w.sort);
+}
+function render(w) { renderChrome(w); renderContent(w); }
+function renderChrome(w) {
+  const e = w.el, searching = !!w.search.q.trim();
+  e.querySelector('[data-a=back]').disabled = !w.back.length;
+  e.querySelector('[data-a=fwd]').disabled = !w.fwd.length;
+  e.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.v === w.view));
+  const side = id => { const n = node(id); return `<div class="sb${w.cwd === id && !searching ? ' on' : ''}" data-folder="${id}">${sideSVG(n.name)}<span>${esc(n.name)}</span></div>`; };
+  e.querySelector('.fside').innerHTML = `<h4>Favorites</h4>${FS.fav.map(side).join('')}<h4>Places</h4>${side(FS.home)}${side(FS.trash)}`;
+}
+function renderContent(w) {
+  const e = w.el, fc = e.querySelector('.fcontent'), searching = !!w.search.q.trim();
+  const ids = listing(w); w.order = ids;
+  const cwdName = node(w.cwd).name;
+  e.querySelector('.ftname').textContent = searching ? `Searching “${w.search.q.trim()}”` : cwdName;
+  const sc = e.querySelector('.fscope');
+  sc.hidden = !searching;
+  if (searching) sc.innerHTML = `<span class="lab">Search in</span><button class="chip${w.search.scope === 'folder' ? ' on' : ''}" data-scope="folder">${esc(cwdName)}</button><button class="chip${w.search.scope === 'all' ? ' on' : ''}" data-scope="all">Everywhere</button><span class="lab">Match</span><button class="chip${w.search.mode === 'name' ? ' on' : ''}" data-mode="name">Names</button><button class="chip${w.search.mode === 'contents' ? ' on' : ''}" data-mode="contents">Names and contents</button>`;
+  e.querySelectorAll('.sb').forEach(s => s.classList.toggle('on', s.dataset.folder === w.cwd && !searching));
+  let h;
+  if (searching) h = ids.length ? listHTML(w, ids, true) : `<div class="emptymsg">Nothing named “${esc(w.search.q.trim())}” in ${w.search.scope === 'folder' ? esc(cwdName) : 'any folder'}.${w.search.scope === 'folder' ? ' Try Everywhere.' : w.search.mode === 'name' ? ' Try Names and contents.' : ''}</div>`;
+  else if (w.view === 'list') h = listHTML(w, ids, false);
+  else if (w.view === 'columns') { h = columnsHTML(w); w.order = sortIds(kidsOf(w.cwd).slice(), w.sort); }
+  else h = ids.length ? `<div class="ficons">${ids.map(id => { const n = node(id); return `<div class="fi${w.sel.has(id) ? ' sel' : ''}" data-id="${id}">${iconSVG(n)}<span class="lbl">${esc(n.name)}</span></div>`; }).join('')}</div>` : '<div class="emptymsg">This folder is empty.</div>';
+  fc.innerHTML = h;
+  if (w.view === 'columns' && !searching) fc.scrollLeft = fc.scrollWidth;
+  renderStatus(w);
+}
+function listHTML(w, ids, searching) {
+  const hb = (k, l) => { const on = w.sort.key === k; return `<button data-sort="${k}" class="${on ? 'on' : ''}">${l}${on ? (w.sort.dir > 0 ? ' ▲' : ' ▼') : ''}</button>`; };
+  const rows = ids.map(id => { const n = node(id); return `<div class="fr${w.sel.has(id) ? ' sel' : ''}" data-id="${id}"><span class="nm">${iconSVG(n)}<span class="lbl">${esc(n.name)}</span></span>${searching ? `<span class="dim">${esc(node(n.parent).name)}</span>` : ''}<span class="dim">${fmtDate(n.mod)}</span><span class="dim">${fmtSize(n)}</span><span class="dim">${KIND[n.type]}</span></div>`; }).join('');
+  return `<div class="flist${searching ? ' searching' : ''}"><div class="fhead">${hb('name', 'Name')}${searching ? '<span>Where</span>' : ''}${hb('mod', 'Date Modified')}${hb('size', 'Size')}${hb('kind', 'Kind')}</div>${rows || '<div class="emptymsg">This folder is empty.</div>'}</div>`;
+}
+function columnsHTML(w) {
+  const path = pathIds(w.cwd);
+  let h = '<div class="fcols">';
+  path.forEach((fid, k) => {
+    const next = path[k + 1], ids = sortIds(kidsOf(fid).slice(), w.sort);
+    h += `<div class="fcol" data-col="${fid}">${ids.map(id => { const n = node(id); const cls = id === next ? ' onpath' : (fid === w.cwd && w.sel.has(id)) ? ' sel' : ''; return `<div class="fc${cls}" data-id="${id}">${iconSVG(n)}<span class="lbl">${esc(n.name)}</span>${n.type === 'folder' ? '<span class="chev">›</span>' : ''}</div>`; }).join('') || '<div class="emptymsg">Empty</div>'}</div>`;
+  });
+  const one = w.sel.size === 1 ? node([...w.sel][0]) : null;
+  if (one && one.type !== 'folder') h += `<div class="fprev">${previewHTML(one, false)}<b>${esc(one.name)}</b><dl><dt>Kind</dt><dd>${KIND[one.type]}</dd><dt>Size</dt><dd>${fmtSize(one)}</dd><dt>Modified</dt><dd>${fmtDate(one.mod)}</dd></dl></div>`;
+  return h + '</div>';
+}
+function renderStatus(w) {
+  const e = w.el, searching = !!w.search.q.trim();
+  const crumbs = pathIds(w.cwd).map((id, i, a) => { const n = node(id); return `<button class="crumb" data-crumb="${id}">${i === 0 ? sideSVG(n.name) : FOLDER_SVG.replace('<svg', '<svg width="13" height="13"')}${esc(n.name)}</button>${i < a.length - 1 ? '<span class="psep">›</span>' : ''}`; }).join('');
+  e.querySelector('.fpath').innerHTML = crumbs;
+  const n = w.order.length;
+  e.querySelector('.fcount').textContent = (w.sel.size ? `${w.sel.size} of ${n} selected` : `${n} item${n === 1 ? '' : 's'}`) + (searching ? ' found' : '');
+}
+function updateSel(w) { w.el.querySelectorAll('.fcontent [data-id]').forEach(x => { if (!x.classList.contains('onpath')) x.classList.toggle('sel', w.sel.has(x.dataset.id)); }); renderStatus(w); }
+function renderAll() { wins.forEach(w => { w.sel = new Set([...w.sel].filter(id => FS.nodes.has(id) && (w.search.q.trim() || node(id).parent === w.cwd))); if (!FS.nodes.has(w.cwd)) w.cwd = FS.home; render(w); }); }
+
+/* ---------- clicks, selection, drag ---------- */
+function contentPointerDown(ev, w) {
+  if (ev.button !== 0 || (isMac && ev.ctrlKey)) return;
+  if (ev.target.closest('.rename-input') || ev.target.closest('.fhead')) return;
+  if (document.activeElement && document.activeElement.tagName === 'INPUT' && !ev.target.closest('input')) document.activeElement.blur();
+  const it = ev.target.closest('[data-id]');
+  if (!it) { if (w.sel.size) { w.sel = new Set(); w.view === 'columns' ? render(w) : updateSel(w); } return; }
+  ev.preventDefault();
+  const col = it.closest('[data-col]');
+  press = { w, id: it.dataset.id, col: col ? col.dataset.col : null, x: ev.clientX, y: ev.clientY, mods: { shift: ev.shiftKey, mod: modDown(ev) }, dragging: false };
+}
+function applySel(w, id, m) {
+  if (m.shift && w.anchor && w.order.includes(w.anchor) && w.order.includes(id)) { const a = w.order.indexOf(w.anchor), b = w.order.indexOf(id); const [s, e] = a < b ? [a, b] : [b, a]; w.sel = new Set(w.order.slice(s, e + 1)); }
+  else if (m.mod) { w.sel.has(id) ? w.sel.delete(id) : w.sel.add(id); w.anchor = id; }
+  else { w.sel = new Set([id]); w.anchor = id; }
+}
+function itemClick(w, id, col, mods) {
+  const now = performance.now(), isDbl = lastClick.id === id && lastClick.w === w.id && now - lastClick.t < dbl() && !mods.shift && !mods.mod;
+  lastClick = { id, w: w.id, t: now };
+  if (isDbl) { lastClick.id = null; openItem(w, id); return; }
+  stroke('click');
+  const n = node(id);
+  if (w.view === 'columns' && !w.search.q.trim() && col) {
+    const target = n.type === 'folder' ? id : col;
+    if (target !== w.cwd) { w.back.push(w.cwd); w.fwd = []; w.cwd = target; w.sel = new Set(); }
+    if (n.type !== 'folder') { w.order = sortIds(kidsOf(w.cwd).slice(), w.sort); applySel(w, id, mods); }
+    render(w); return;
+  }
+  applySel(w, id, mods); updateSel(w);
+}
+function openItem(w, id) {
+  const n = node(id);
+  if (n.type === 'folder') { clearSearch(w); navigate(w, id, { noStroke: true }); }
+  else quickLook(id);
+}
+document.addEventListener('pointermove', e => {
+  if (!press) return;
+  if (!press.dragging) { if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < 5) return; if (!beginDrag()) return; }
+  moveDrag(e);
+});
+document.addEventListener('pointerup', e => {
+  if (!press) return;
+  const p = press; press = null;
+  if (p.dragging) endDrag(e); else itemClick(p.w, p.id, p.col, p.mods);
+});
+function beginDrag() {
+  const { w, id } = press;
+  let ids = w.sel.has(id) ? w.order.filter(x => w.sel.has(x)) : [id];
+  if (!ids.length) ids = [id];
+  if (ids.some(isProtected)) { note(`${esc(node(id).name)} is one of the main folders. It stays put.`, 'slip'); press = null; return false; }
+  if (!w.sel.has(id)) { w.sel = new Set([id]); w.anchor = id; updateSel(w); }
+  press.dragging = true;
+  const n = node(ids[0]);
+  const g = el('div', 'dragghost', iconSVG(n) + `<span>${esc(ids.length > 1 ? ids.length + ' items' : n.name)}</span>` + (ids.length > 1 ? `<span class="count">${ids.length}</span>` : ''));
+  document.body.appendChild(g);
+  drag = { ids, ghost: g, target: null, src: w };
+  return true;
+}
+function dropAt(x, y) {
+  const t = document.elementFromPoint(x, y); if (!t) return null;
+  const f = t.closest('[data-fetch]'); if (f) return { kind: 'fetch', el: f };
+  const s = t.closest('[data-folder]'); if (s) return { kind: 'folder', id: s.dataset.folder, el: s };
+  const it = t.closest('[data-id]');
+  if (it) { const n = node(it.dataset.id); if (n.type === 'folder' && !drag.ids.includes(n.id)) return { kind: 'folder', id: n.id, el: it }; }
+  const col = t.closest('[data-col]'); if (col) return { kind: 'folder', id: col.dataset.col, el: col };
+  const fc = t.closest('.fcontent');
+  if (fc) { const w = winOf(fc); if (w && !w.search.q.trim()) return { kind: 'folder', id: w.cwd, el: fc }; }
+  return null;
+}
+function moveDrag(e) {
+  drag.ghost.style.transform = `translate(${e.clientX + 12}px,${e.clientY + 10}px)`;
+  const t = dropAt(e.clientX, e.clientY);
+  if (drag.target && drag.target.el !== (t && t.el)) drag.target.el.classList.remove('drop', 'over');
+  if (t) t.el.classList.add(t.kind === 'fetch' ? 'over' : 'drop');
+  drag.target = t;
+}
+function endDrag() {
+  const d = drag; drag = null;
+  d.ghost.remove();
+  if (d.target) d.target.el.classList.remove('drop', 'over');
+  if (!d.target) { note('Let go over a folder, a place in the sidebar, or the request card.', 'tip'); return; }
+  if (d.target.kind === 'fetch') Game.fetch(d.ids);
+  else doMove(d.ids, d.target.id);
+}
+
+/* ---------- file operations ---------- */
+function uniqueName(name, dest, except) {
+  const taken = new Set(kidsOf(dest).filter(k => k !== except).map(k => norm(node(k).name)));
+  if (!taken.has(norm(name))) return name;
+  const dot = name.lastIndexOf('.'), base = dot > 0 ? name.slice(0, dot) : name, ext = dot > 0 ? name.slice(dot) : '';
+  for (let i = 2; ; i++) { const c = `${base} ${i}${ext}`; if (!taken.has(norm(c))) return c; }
+}
+function rawMove(id, dest) {
+  const n = node(id), from = n.parent;
+  node(from).kids = kidsOf(from).filter(k => k !== id);
+  if (dest === FS.trash && !inTrash(from) && from !== FS.trash) n.orig = from;
+  n.name = uniqueName(n.name, dest, id);
+  node(dest).kids.push(id); n.parent = dest;
+  return from;
+}
+function doMove(ids, dest, o = {}) {
+  if (ids.some(isProtected)) { note('The main folders stay where they are.', 'slip'); return; }
+  if (ids.some(id => id === dest || isInside(dest, id))) { note('A folder can’t go inside itself.', 'slip'); sfx.slip(); return; }
+  const moving = ids.filter(id => node(id).parent !== dest);
+  if (!moving.length) { note(`Already in ${esc(node(dest).name)}.`, 'tip'); return; }
+  if (!o.noStroke) stroke('drag');
+  const rec = moving.map(id => ({ id, from: rawMove(id, dest), name: node(id).name }));
+  FS.undo.push({ type: 'move', rec, to: dest });
+  sfx.drop();
+  renderAll();
+  Game.changed({ moved: moving, dest });
+}
+function putBack(ids) {
+  stroke('menu');
+  const rec = ids.map(id => { const n = node(id); const dest = n.orig && FS.nodes.has(n.orig) && !inTrash(n.orig) ? n.orig : FS.home; return { id, from: rawMove(id, dest) }; });
+  FS.undo.push({ type: 'move', rec });
+  sfx.drop(); renderAll();
+  Game.changed({ moved: ids, dest: node(ids[0]).parent });
+}
+function newFolder(w) {
+  if (w.search.q.trim()) clearSearch(w);
+  stroke('newfolder');
+  const id = mkNode(uniqueName('untitled folder', w.cwd), 'folder', w.cwd, { mod: T(2026, 10, 21, 10) });
+  FS.undo.push({ type: 'mkdir', id });
+  w.sel = new Set([id]); w.anchor = id;
+  renderAll(); w.sel = new Set([id]); render(w);
+  startRename(w, id);
+  Game.changed({});
+}
+function startRename(w, id) {
+  if (isProtected(id)) { note('The main folders keep their names.', 'slip'); return; }
+  const item = w.el.querySelector(`.fcontent [data-id="${id}"]`); if (!item) return;
+  const lbl = item.querySelector('.lbl'); if (!lbl) return;
+  const n = node(id), inp = el('input', 'rename-input'); inp.value = n.name;
+  lbl.replaceWith(inp); inp.focus();
+  const dot = n.type !== 'folder' ? n.name.lastIndexOf('.') : -1;
+  inp.setSelectionRange(0, dot > 0 ? dot : n.name.length);
+  let done = false;
+  const finish = commit => {
+    if (done) return;
+    const v = inp.value.trim();
+    if (commit && v && v !== n.name) {
+      if (/[\/:]/.test(v)) { note('Names can’t contain / or :.', 'slip'); inp.focus(); return; }
+      if (kidsOf(n.parent).some(k => k !== id && norm(node(k).name) === norm(v))) { note(`Something named ${tok(v)} is already here. Pick another name.`, 'slip'); inp.focus(); return; }
+      done = true;
+      FS.undo.push({ type: 'rename', id, from: n.name });
+      n.name = v; stroke('rename'); renderAll(); Game.changed({ renamed: id });
+    } else { done = true; render(w); }
+  };
+  inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false); });
+  inp.addEventListener('blur', () => finish(true));
+  inp.addEventListener('pointerdown', e => e.stopPropagation());
+}
+function undo() {
+  const op = FS.undo.pop();
+  if (!op) { note('Nothing to undo yet.', 'tip'); return; }
+  stroke('undo');
+  if (op.type === 'move') op.rec.slice().reverse().forEach(r => { const n = node(r.id); node(n.parent).kids = kidsOf(n.parent).filter(k => k !== r.id); node(r.from).kids.push(r.id); n.parent = r.from; });
+  else if (op.type === 'mkdir') { const n = node(op.id); kidsOf(op.id).slice().forEach(k => rawMove(k, n.parent)); node(n.parent).kids = kidsOf(n.parent).filter(k => k !== op.id); FS.nodes.delete(op.id); }
+  else if (op.type === 'rename') node(op.id).name = op.from;
+  note('Undone.', 'tip'); sfx.move();
+  renderAll(); Game.changed({ undo: true });
+}
+
+/* ---------- menus & quick look ---------- */
+function showMenu(x, y, items) {
+  closeMenu();
+  const m = el('div', 'cmenu'); m.setAttribute('role', 'menu');
+  items.forEach(it => {
+    if (it === '-') { m.appendChild(el('div', 'csep')); return; }
+    const d = el('div', 'cmi', `<span>${it.label}</span>${it.key ? `<span class="k">${it.key}</span>` : ''}`);
+    d.addEventListener('click', ev => { ev.stopPropagation(); closeMenu(); it.act(); });
+    m.appendChild(d);
+  });
+  document.body.appendChild(m);
+  m.style.left = clamp(x, 4, innerWidth - m.offsetWidth - 4) + 'px';
+  m.style.top = clamp(y, 4, innerHeight - m.offsetHeight - 4) + 'px';
+  menuEl = m;
+}
+function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; } }
+document.addEventListener('pointerdown', e => { if (menuEl && !menuEl.contains(e.target)) closeMenu(); }, true);
+function contentMenu(ev, w) {
+  const it = ev.target.closest('[data-id]');
+  if (!it) {
+    if (w.search.q.trim()) return;
+    showMenu(ev.clientX, ev.clientY, [{ label: 'New Folder', act: () => newFolder(w) }, { label: 'New Window', act: () => { stroke('newwin'); openWindow(w.cwd); } }]);
+    return;
+  }
+  const id = it.dataset.id, n = node(id);
+  if (!w.sel.has(id)) { w.sel = new Set([id]); w.anchor = id; updateSel(w); }
+  const ids = w.order.filter(x => w.sel.has(x));
+  if (inTrash(id)) {
+    showMenu(ev.clientX, ev.clientY, [{ label: 'Put Back', act: () => putBack(ids) }, ...(n.type !== 'folder' ? [{ label: 'Quick Look', key: 'Space', act: () => { stroke('menu'); quickLook(id); } }] : [])]);
+    return;
+  }
+  const items = [{ label: 'Open', act: () => { stroke('menu'); openItem(w, id); } }];
+  if (n.type === 'folder') items.push({ label: 'Open in New Window', act: () => { stroke('menu'); openWindow(id); } });
+  else items.push({ label: 'Quick Look', key: 'Space', act: () => { stroke('menu'); quickLook(id); } });
+  items.push('-', { label: 'Rename', key: RENAME_KEY, act: () => startRename(w, id) }, { label: 'Move to Trash', key: TRASH_KEYS, act: () => doMove(ids, FS.trash) });
+  showMenu(ev.clientX, ev.clientY, items);
+}
+function quickLook(id) {
+  closeQL();
+  const n = node(id);
+  const q = el('div', 'ql', `<div class="qlcard" role="dialog" aria-label="Quick Look"><div class="qlhead"><span class="qn">${esc(n.name)}</span><span class="qk">${KIND[n.type]}, ${fmtSize(n)}</span><button class="tb qlx">Close</button></div><div class="qlbody">${previewHTML(n, true)}<div class="qcap">Modified ${fmtDate(n.mod)}</div></div></div>`);
+  desk.appendChild(q);
+  q.addEventListener('pointerdown', e => { if (e.target === q) closeQL(); });
+  q.querySelector('.qlx').addEventListener('click', closeQL);
+  qlOpen = q;
+  Game.peeked(id);
+}
+function closeQL() { if (qlOpen) { qlOpen.remove(); qlOpen = null; } }
+
+document.addEventListener('keydown', e => {
+  if ($('#game').hidden || !$('#overlay').hidden) return;
+  const inInput = e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT';
+  if (e.key === 'Escape') { closeMenu(); closeQL(); return; }
+  if (inInput) return;
+  const w = activeWin; if (!w) return;
+  const sel = w.order.filter(x => w.sel.has(x));
+  if (e.key === ' ') {
+    e.preventDefault();
+    if (qlOpen) { closeQL(); return; }
+    if (sel.length === 1 && node(sel[0]).type !== 'folder') { stroke('peek'); quickLook(sel[0]); }
+    else note(sel.length ? 'Quick Look works on one file at a time.' : 'Select a file first, then press Space to peek inside.', 'tip');
+  } else if (modDown(e) && e.key.toLowerCase() === 'a') {
+    e.preventDefault(); stroke('selectall'); w.sel = new Set(w.order); w.anchor = w.order[0]; updateSel(w);
+  } else if (modDown(e) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+  else if ((isMac && e.key === 'Enter') || (!isMac && e.key === 'F2')) { if (sel.length === 1) { e.preventDefault(); startRename(w, sel[0]); } }
+  else if (!isMac && e.key === 'Enter') { if (sel.length === 1) { stroke('click'); openItem(w, sel[0]); } }
+  else if ((isMac && modDown(e) && e.key === 'Backspace') || (!isMac && e.key === 'Delete')) { if (sel.length && !sel.some(inTrash)) { e.preventDefault(); doMove(sel, FS.trash); } }
+});
+
+/* ================= game ================= */
+const PEOPLE = {
+  rosa: { name: 'Tía Rosa', role: 'Your aunt', color: '#B5533A', i: 'R' },
+  romero: { name: 'Mr. Romero', role: 'Your landlord', color: '#3D69B0', i: 'R' },
+  danny: { name: 'Danny', role: 'Your cousin, a student', color: '#2B8466', i: 'D' },
+  lucero: { name: 'Ms. Lucero', role: 'Your boss', color: '#7550B5', i: 'L' },
+  baca: { name: 'Mr. Baca', role: 'Tax preparer', color: '#6A7280', i: 'B' },
+  abuelo: { name: 'Abuelo', role: 'Your grandfather', color: '#A8761C', i: 'A' },
+  you: { name: 'You', role: 'Tidying up', color: '#3E4656', i: 'Y' }
+};
+const P = byPath;
+const base = s => s.replace(/\.[^.]+$/, '');
+function fetchReq(o) { return Object.assign({ type: 'fetch' }, o); }
+function doReq(o) { return Object.assign({ type: 'do' }, o); }
+const allIn = (ids, dest) => ids.filter(id => node(id).parent === dest).length;
+function wrongMoveMsg(watch, goalName) { return (moved, dest) => { const bad = moved.filter(id => watch.includes(id)); if (bad.length && node(dest).name !== goalName) return `That put ${esc(node(bad[0]).name)} in ${esc(node(dest).name)}. Press ${MOD}-Z to undo, or drag it on to ${tok(goalName)}.`; return null; }; }
+
+const SHIFTS = [
+  { id: 's1', name: 'Opening drawers', blurb: 'Folders, the sidebar, Back, and the path bar.',
+    how: `<p>Double-click a folder to open it. The sidebar on the left jumps straight to your main folders, and the Back button returns to where you were.</p><p>The path bar along the bottom of each window shows every folder you’re inside. Click any of them to jump right there.</p>`,
+    keys: 'To fetch a file, drag it from the window onto the request card.',
+    requests() {
+      const rName = pick(['Posole.docx', 'Green chile stew.docx', 'Biscochitos.docx', 'Calabacitas.docx']);
+      const recipe = P('Documents/Recipes/' + rName), recipes = P('Documents/Recipes');
+      return [
+        fetchReq({ who: 'rosa', text: `Can you send me my ${tok(base(rName))} recipe? It’s in ${tok('Documents')} › ${tok('Recipes')}.`, want: [recipe], par: 3,
+          hints: [{ t: 'Click Documents in the sidebar on the left side of the window.', spot: { side: 'Documents' } }, { t: 'Double-click the Recipes folder to open it.', spot: { file: recipes } }, { t: 'Drag the recipe onto the request card and let go.', spot: { file: recipe } }] }),
+        fetchReq({ who: 'romero', text: `I need a copy of the letter you sent me about the faucet. It’s in ${tok('Documents')} › ${tok('Letters')}.`, want: [P('Documents/Letters/Letter to landlord.docx')], par: 3,
+          hints: [{ t: 'Go back to Documents. The Back button (‹) or the sidebar both work.', spot: { side: 'Documents' } }, { t: 'Double-click the Letters folder.', spot: { file: P('Documents/Letters') } }, { t: 'Drag Letter to landlord onto the card.', spot: { file: P('Documents/Letters/Letter to landlord.docx') } }] }),
+        fetchReq({ who: 'danny', text: `Send me the ${tok('Taos trail map')}? I downloaded it, so it should be in ${tok('Downloads')}.`, want: [P('Downloads/Taos trail map.pdf')], par: 2,
+          hints: [{ t: 'Click Downloads in the sidebar.', spot: { side: 'Downloads' } }, { t: 'Drag Taos trail map onto the card.', spot: { file: P('Downloads/Taos trail map.pdf') } }] }),
+        fetchReq({ who: 'baca', text: `I need last year’s tax return. Look in ${tok('Documents')} › ${tok('Taxes')} › ${tok('2025')}.`, want: [P('Documents/Taxes/2025/1040 Return 2025.pdf')], par: 4,
+          wrong: n => /2024/.test(n.name) ? 'That’s from 2024. Mr. Baca needs 2025.' : null,
+          hints: [{ t: 'Start at Documents in the sidebar.', spot: { side: 'Documents' } }, { t: 'Open Taxes, then 2025.', spot: { file: P('Documents/Taxes') } }, { t: 'Drag 1040 Return 2025 onto the card.', spot: { file: P('Documents/Taxes/2025/1040 Return 2025.pdf') } }] }),
+        fetchReq({ who: 'lucero', text: `Please send the notes from our October 7 staff meeting. ${tok('Documents')} › ${tok('Work')} › ${tok('Meeting notes')} › ${tok('2026')} › ${tok('October')}.`, want: [P('Documents/Work/Meeting notes/2026/October/Staff meeting 10-07.txt')], par: 6,
+          wrong: n => /Staff meeting/.test(n.name) ? `That’s ${esc(n.name)}. Look for the one dated 10-07.` : null,
+          hints: [{ t: 'Click Documents in the sidebar, then double-click Work.', spot: { side: 'Documents' } }, { t: 'Keep going: Meeting notes, then 2026, then October.', spot: { file: P('Documents/Work/Meeting notes') } }, { t: 'Drag Staff meeting 10-07 onto the card.', spot: { file: P('Documents/Work/Meeting notes/2026/October/Staff meeting 10-07.txt') } }] }),
+        fetchReq({ who: 'lucero', text: `And the ${tok('Budget 2026')} spreadsheet. It’s in the ${tok('Work')} folder.`, want: [P('Documents/Work/Budget 2026.xlsx')], par: 2,
+          after: 'The path bar shows exactly where you are, and any folder in it is one click away. That beats pressing Back three times.',
+          hints: [{ t: 'Look at the path bar along the bottom of the window. Work is right there.', spot: { crumb: P('Documents/Work') } }, { t: 'Click Work in the path bar, then drag Budget 2026 onto the card.', spot: { crumb: P('Documents/Work') } }] })
+      ];
+    } },
+  { id: 's2', name: 'Three ways to look', blurb: 'Icons, List, and Columns views.',
+    how: `<p>The three view buttons in the toolbar show the same folder in different ways. <b>Icons</b> are big and friendly. <b>List</b> shows details: when each file last changed, how big it is, and what kind it is. <b>Columns</b> lays the whole path out side by side and previews whatever file you select.</p>`,
+    keys: 'Pick the view that answers the question fastest.',
+    requests() {
+      const newest = FS.invoices.slice().sort((a, b) => node(b).mod - node(a).mod)[0];
+      const biggest = FS.movies.slice().sort((a, b) => node(b).size - node(a).size)[0];
+      const ristra = FS.garden.find(id => node(id).subject === 'Chile ristra');
+      return [
+        fetchReq({ who: 'lucero', text: `Which invoice came in most recently? Send me that one. They’re in ${tok('Documents')} › ${tok('Work')} › ${tok('Invoices')}. The numbers don’t tell you, but the dates do.`, want: [newest], par: 5,
+          wrong: n => n.name.startsWith('Invoice') ? `That one is from ${fmtDay(n.mod)}. List view shows every invoice’s date.` : null,
+          hints: [{ t: 'Open Documents › Work › Invoices.', spot: { side: 'Documents' } }, { t: 'Switch to List view to see when each file changed.', spot: { view: 'list' } }, { t: 'Compare the Date Modified column and fetch the latest one.', spot: { file: newest } }] }),
+        fetchReq({ who: 'danny', text: `What’s the biggest video in ${tok('Movies')}? Send it over.`, want: [biggest], par: 2,
+          wrong: n => n.type === 'mov' || n.type === 'mp4' ? `${esc(n.name)} is ${fmtSize(n)}. Check the Size column in List view.` : null,
+          hints: [{ t: 'Click Movies in the sidebar.', spot: { side: 'Movies' } }, { t: 'List view shows each file’s size.', spot: { view: 'list' } }, { t: 'Fetch the one with the biggest size.', spot: { file: biggest } }] }),
+        fetchReq({ who: 'danny', text: `I need my ${tok('Essay final')} from ${tok('School')} › ${tok('ENGL 1110')}. Try Columns view: each click opens the next folder to the right.`, want: [P('Documents/School/ENGL 1110/Essay final.docx')], par: 5,
+          wrong: n => n.name === 'Essay draft.docx' ? 'That’s the draft. Danny wants the final version.' : null,
+          hints: [{ t: 'Switch to Columns view with the third view button.', spot: { view: 'columns' } }, { t: 'Click Documents in the sidebar, then School, then ENGL 1110. One click each.', spot: { side: 'Documents' } }, { t: 'Drag Essay final onto the card.', spot: { file: P('Documents/School/ENGL 1110/Essay final.docx') } }] }),
+        fetchReq({ who: 'danny', text: `Now ${tok('Lab report 2')} from ${tok('BIOL 1140')}, please.`, want: [P('Documents/School/BIOL 1140/Lab report 2.docx')], par: 2,
+          after: 'Columns view keeps the whole path on screen, so a neighboring folder is a single click away.',
+          hints: [{ t: 'In Columns view, BIOL 1140 is right next to ENGL 1110. Click it once.', spot: { file: P('Documents/School/BIOL 1140') } }, { t: 'Drag Lab report 2 onto the card.', spot: { file: P('Documents/School/BIOL 1140/Lab report 2.docx') } }] }),
+        fetchReq({ who: 'abuelo', text: `Somewhere in ${tok('Pictures')} › ${tok('2026')} › ${tok('Garden')} there’s a photo of my chile ristra. The names are just numbers, so you’ll have to peek. In Columns view, selecting a photo shows a preview. You can also press Space.`, want: [ristra], par: 6,
+          wrong: n => n.subject ? `That photo shows ${esc(n.subject.toLowerCase())}. Select a photo and look at the preview to check.` : null,
+          hints: [{ t: 'Go to Pictures › 2026 › Garden. Columns view makes it three clicks.', spot: { side: 'Pictures' } }, { t: 'Click a photo once. In Columns view, a preview appears on the right.', spot: { view: 'columns' } }, { t: 'Here it is. Drag it onto the card.', spot: { file: ristra } }] })
+      ];
+    } },
+  { id: 's3', name: 'Sorting', blurb: 'Newest, biggest, oldest, by kind.',
+    how: `<p>In List view, click a column heading to sort by it. Click the same heading again to flip the order. In any view, the Sort button does the same job.</p><p>Sorting turns “find the newest one” into “look at the top.”</p>`,
+    keys: 'Date and Size sort largest-first on the first click. Click again for oldest or smallest.',
+    requests() {
+      const oldest = FS.summer.slice().sort((a, b) => node(a).mod - node(b).mod)[0];
+      const dl = P('Downloads'), dlFiles = kidsOf(dl).filter(id => node(id).type !== 'folder');
+      const smallest = dlFiles.slice().sort((a, b) => node(a).size - node(b).size)[0];
+      const pdfs = dlFiles.filter(id => node(id).type === 'pdf');
+      const recFiles = kidsOf(P('Documents/Recipes'));
+      const recent = recFiles.slice().sort((a, b) => node(b).mod - node(a).mod)[0];
+      return [
+        fetchReq({ who: 'abuelo', text: `Send me the oldest photo from ${tok('Pictures')} › ${tok('2025')} › ${tok('Summer')}. That’s the first one I took.`, want: [oldest], par: 7,
+          wrong: n => n.subject ? `That one was taken ${fmtDay(n.mod)}. Sort by Date Modified to find the oldest.` : null,
+          hints: [{ t: 'Open Pictures › 2025 › Summer and switch to List view.', spot: { view: 'list' } }, { t: 'Click the Date Modified heading. Click it again to put the oldest on top.', spot: { header: 'mod' } }, { t: 'The top row is the oldest. Drag it onto the card.', spot: { file: oldest } }] }),
+        fetchReq({ who: 'danny', text: `Which file in ${tok('Downloads')} is the smallest? Send me that one.`, want: [smallest], par: 4,
+          wrong: n => `${esc(n.name)} is ${fmtSize(n)}. Sort by Size to find the smallest.`,
+          hints: [{ t: 'Click Downloads in the sidebar.', spot: { side: 'Downloads' } }, { t: 'Click the Size heading, then click it again so the smallest is on top.', spot: { header: 'size' } }, { t: 'Fetch the top one.', spot: { file: smallest } }] }),
+        fetchReq({ who: 'lucero', text: `Send me every PDF in ${tok('Downloads')}, all together if you can.`, want: pdfs, par: 4,
+          wrong: n => `${esc(n.name)} is a ${KIND[n.type].toLowerCase()}, not a PDF.`,
+          hints: [{ t: 'Sort by Kind so all the PDFs sit together.', spot: { header: 'kind' } }, { t: 'Click the first PDF, then hold Shift and click the last one.', spot: { file: pdfs[0] } }, { t: 'Drag the whole selection onto the card at once.', spot: { card: true } }] }),
+        fetchReq({ who: 'rosa', text: `Which of my recipes did I change most recently? Send me that one.`, want: [recent], par: 4,
+          wrong: n => n.type === 'docx' ? `That one last changed ${fmtDay(n.mod)}. Sort by Date Modified.` : null,
+          after: 'Sorting works the same in every folder: pick a column, and the answer floats to the top.',
+          hints: [{ t: 'Open Documents › Recipes.', spot: { side: 'Documents' } }, { t: 'Sort by Date Modified. The newest goes on top with one click.', spot: { header: 'mod' } }, { t: 'Fetch the top recipe.', spot: { file: recent } }] })
+      ];
+    } },
+  { id: 's4', name: 'Moving and tidying', blurb: 'Drag into folders, new folders, rename, Trash.',
+    how: `<p>Drag files onto a folder, or onto a place in the sidebar, to move them there. Select several with Shift-click or ${MOD}-click and drag them all at once.</p><p>The New folder button makes a folder; type its name and press Return. To rename, select an item and press <kbd>${RENAME_KEY}</kbd>, or right-click and choose Rename. Drag files you don’t need to the Trash, and right-click a file in the Trash to Put Back.</p>`,
+    keys: `Made a mistake? <kbd>${MOD}</kbd>-<kbd>Z</kbd> or the Undo button takes back the last change.`,
+    requests() {
+      const dl = P('Downloads'), pics = P('Pictures');
+      const imgs = ['IMG_4410.jpg', 'IMG_4411.jpg', 'IMG_4412.jpg'].map(n => P('Downloads/' + n));
+      const rec = ['receipt-gas.pdf', 'receipt-groceries.pdf', 'receipt-hardware.pdf'].map(n => P('Downloads/' + n));
+      const song = P('Downloads/song-demo.mp3'), memos = P('Music/Voice memos');
+      const res1 = P('Downloads/Resume (1).docx'), inst = P('Downloads/installer.dmg');
+      const atole = P('Trash/Atole.docx'), recipes = P('Documents/Recipes');
+      const recFolder = () => kidsOf(dl).find(id => node(id).type === 'folder' && norm(node(id).name) === 'receipts');
+      return [
+        doReq({ who: 'you', text: `Downloads is a mess. Move the three photos (${tok('IMG_4410')} to ${tok('IMG_4412')}) into ${tok('Pictures')}. You can drop them right on Pictures in the sidebar.`, par: 4,
+          check: () => { const k = allIn(imgs, pics); return { done: k === 3, value: k / 3, label: `${k} of 3 moved` }; },
+          onMove: wrongMoveMsg(imgs, 'Pictures'),
+          hints: [{ t: 'Open Downloads, click IMG_4410, then Shift-click IMG_4412.', spot: { side: 'Downloads' } }, { t: 'Drag the selection onto Pictures in the sidebar.', spot: { side: 'Pictures' } }] }),
+        doReq({ who: 'you', text: `Make a new folder in ${tok('Downloads')} called ${tok('Receipts')}, then move all three receipts into it.`, par: 5,
+          check: () => { const f = recFolder(); const k = f ? allIn(rec, f) : 0; return { done: !!f && k === 3, value: ((f ? 1 : 0) + k) / 4, label: f ? `Folder made. ${k} of 3 receipts inside` : 'No Receipts folder yet' }; },
+          hints: [{ t: 'In Downloads, click the New folder button in the toolbar.', spot: { newfolder: true } }, { t: 'Type Receipts and press Return.', spot: { newfolder: true } }, { t: 'Click the first receipt, Shift-click the last, and drag them onto the Receipts folder.', spot: { file: rec[0] } }] }),
+        doReq({ who: 'you', text: `Move ${tok('song-demo.mp3')} into ${tok('Music')} › ${tok('Voice memos')}.`, par: 3,
+          check: () => ({ done: node(song).parent === memos, value: node(song).parent === memos ? 1 : node(song).parent === P('Music') ? .5 : 0, label: node(song).parent === memos ? 'Moved' : node(song).parent === P('Music') ? 'In Music. One more step' : 'Not moved yet' }),
+          hints: [{ t: 'Drag song-demo onto Music in the sidebar first.', spot: { side: 'Music' } }, { t: 'Now open Music and drag the song onto the Voice memos folder.', spot: { file: memos } }] }),
+        doReq({ who: 'you', text: `Rename ${tok('Resume (1).docx')} to ${tok('Resume 2026.docx')}. It’s in ${tok('Downloads')}.`, par: 3,
+          check: () => { const nm = norm(node(res1).name); const ok = nm === 'resume 2026.docx' || nm === 'resume 2026'; return { done: ok, value: ok ? 1 : 0, label: ok ? 'Renamed' : 'Not renamed yet' }; },
+          hints: [{ t: 'Go to Downloads.', spot: { side: 'Downloads' } }, { t: `Click Resume (1) once to select it, then press ${RENAME_KEY}. You can also right-click it and choose Rename.`, spot: { file: res1 } }, { t: 'Type Resume 2026 and press Return. The .docx ending stays.', spot: { file: res1 } }] }),
+        doReq({ who: 'you', text: `You don’t need ${tok('installer.dmg')} anymore. Move it to the ${tok('Trash')}.`, par: 1,
+          check: () => ({ done: node(inst).parent === FS.trash, value: node(inst).parent === FS.trash ? 1 : 0, label: node(inst).parent === FS.trash ? 'In the Trash' : 'Still here' }),
+          hints: [{ t: 'Drag installer.dmg onto Trash in the sidebar.', spot: { side: 'Trash' } }] }),
+        doReq({ who: 'rosa', text: `Ay, I deleted my ${tok('Atole')} recipe by accident! Can you get it back into ${tok('Recipes')}?`, par: 2,
+          check: () => ({ done: node(atole).parent === recipes, value: node(atole).parent === recipes ? 1 : 0, label: node(atole).parent === recipes ? 'Back in Recipes' : 'Still missing' }),
+          after: 'Things in the Trash aren’t gone until the Trash is emptied. Put Back returns them exactly where they came from.',
+          hints: [{ t: 'Click Trash in the sidebar.', spot: { side: 'Trash' } }, { t: 'Right-click Atole and choose Put Back.', spot: { file: atole } }] })
+      ];
+    } },
+  { id: 's5', name: 'Two windows', blurb: 'Open a second window and drag between them.',
+    how: `<p>The New window button opens a second window. Point one window at where the files are and the other at where they’re going, then drag straight across.</p><p>You can also right-click a folder and choose Open in New Window. Drag a window by its title bar to move it.</p>`,
+    keys: 'Two windows turn a long trip through folders into one drag.',
+    requests() {
+      const inv = P('Downloads/invoice_0409.pdf'), invF = P('Documents/Work/Invoices');
+      const rec = ['receipt-gas.pdf', 'receipt-groceries.pdf', 'receipt-hardware.pdf'].map(n => P('Downloads/' + n)), t26 = P('Documents/Taxes/2026');
+      const resumes = [P('Downloads/Resume.docx'), P('Downloads/Resume (1).docx')], letters = P('Documents/Letters');
+      const shot = P('Desktop/Screenshot 2026-10-14.png'), wall = P('Pictures/Wallpapers');
+      return [
+        doReq({ who: 'lucero', text: `Move ${tok('invoice_0409.pdf')} from ${tok('Downloads')} into ${tok('Documents')} › ${tok('Work')} › ${tok('Invoices')}. Open a second window so you can see both places at once.`, par: 6,
+          check: () => ({ done: node(inv).parent === invF, value: node(inv).parent === invF ? 1 : 0, label: node(inv).parent === invF ? 'Filed' : 'Not filed yet' }),
+          onMove: wrongMoveMsg([inv], 'Invoices'),
+          hints: [{ t: 'Click the New window button in the toolbar.', spot: { newwin: true } }, { t: 'Point one window at Downloads, and the other at Documents › Work › Invoices.', spot: { side: 'Downloads' } }, { t: 'Drag invoice_0409 from one window into the other.', spot: { file: inv } }] }),
+        doReq({ who: 'baca', text: `File the three receipts from ${tok('Downloads')} into ${tok('Documents')} › ${tok('Taxes')} › ${tok('2026')}.`, par: 6,
+          check: () => { const k = allIn(rec, t26); return { done: k === 3, value: k / 3, label: `${k} of 3 filed` }; },
+          onMove: wrongMoveMsg(rec, '2026'),
+          hints: [{ t: 'In the second window, use the path bar to get to Documents, then open Taxes › 2026.', spot: { side: 'Documents' } }, { t: 'In the Downloads window, click the first receipt and Shift-click the last.', spot: { file: rec[0] } }, { t: 'Drag them across into 2026.', spot: { file: rec[0] } }] }),
+        doReq({ who: 'you', text: `Move both resumes from ${tok('Downloads')} into ${tok('Documents')} › ${tok('Letters')}.`, par: 5,
+          check: () => { const k = allIn(resumes, letters); return { done: k === 2, value: k / 2, label: `${k} of 2 moved` }; },
+          onMove: wrongMoveMsg(resumes, 'Letters'),
+          hints: [{ t: 'Point the second window at Documents › Letters.', spot: { side: 'Documents' } }, { t: 'Select both resumes in Downloads and drag them across.', spot: { file: resumes[0] } }] }),
+        doReq({ who: 'you', text: `Tidy the desktop: move the screenshot from ${tok('Desktop')} into ${tok('Pictures')} › ${tok('Wallpapers')}.`, par: 4,
+          check: () => ({ done: node(shot).parent === wall, value: node(shot).parent === wall ? 1 : 0, label: node(shot).parent === wall ? 'Moved' : 'Not moved yet' }),
+          after: 'Two windows side by side is how most people move files between faraway folders.',
+          hints: [{ t: 'Point one window at Desktop and the other at Pictures › Wallpapers.', spot: { side: 'Desktop' } }, { t: 'Drag the screenshot across.', spot: { file: shot } }] })
+      ];
+    } },
+  { id: 's6', name: 'Search', blurb: 'Find by name, look everywhere, search inside files.',
+    how: `<p>Type in the search box at the top right of a window to find files by name. Search looks inside the folder you’re in, including every folder within it, unless you choose <b>Everywhere</b>.</p><p>Choose <b>Names and contents</b> to find words inside documents. Double-click a folder in the results to open it.</p>`,
+    keys: `Typing a search counts as one move, however many letters you type. <kbd>${MOD}</kbd>-<kbd>A</kbd> selects everything in a window.`,
+    requests() {
+      const fiesta = FS.fiesta;
+      return [
+        fetchReq({ who: 'rosa', text: `Send me the ${tok('Calabacitas')} recipe. No digging through folders this time: type its name in the search box.`, want: [P('Documents/Recipes/Calabacitas.docx')], par: 2,
+          hints: [{ t: 'Click the search box at the top right and type calabacitas.', spot: { search: true } }, { t: 'Drag the result onto the card.', spot: { search: true } }] }),
+        fetchReq({ who: 'danny', text: `I need the ${tok('trail map')} again. (Your window is in Recipes right now.)`, want: [P('Downloads/Taos trail map.pdf')], par: 3,
+          setup: () => { const w = activeWin || wins[0]; if (!w) return; clearSearch(w); w.back.push(w.cwd); w.cwd = P('Documents/Recipes'); w.search.scope = 'folder'; w.sel = new Set(); render(w); },
+          hints: [{ t: 'Search for map.', spot: { search: true } }, { t: 'Search only looks in Recipes. Switch to Everywhere.', spot: { scope: true } }, { t: 'Drag Taos trail map onto the card.', spot: { search: true } }] }),
+        fetchReq({ who: 'rosa', text: `Which of my recipes uses ${tok('piñon')}? Send me that one.`, want: [P('Documents/Recipes/Blue corn muffins.docx')], par: 3,
+          wrong: n => n.type === 'docx' ? `That recipe doesn’t mention piñon. Search inside files with Names and contents.` : null,
+          hints: [{ t: 'Search for pinon. Accents don’t matter.', spot: { search: true } }, { t: 'No file is named that. Switch the match to Names and contents.', spot: { mode: true } }, { t: 'Drag the recipe that turns up onto the card.', spot: { search: true } }] }),
+        fetchReq({ who: 'lucero', text: `Find the meeting notes that mention the ${tok('parking lot')}.`, want: [P('Documents/Work/Meeting notes/2026/October/Staff meeting 10-07.txt')], par: 2,
+          hints: [{ t: 'Search for parking, with Names and contents and Everywhere.', spot: { search: true } }, { t: 'Drag the meeting note onto the card.', spot: { search: true } }] }),
+        fetchReq({ who: 'abuelo', text: `Send me every photo from the ${tok('Fiesta')} folder. Search for the folder, open it, and select them all with ${MOD}-A.`, want: fiesta, par: 4,
+          after: 'Search finds folders too. Double-clicking a folder in the results takes you inside it.',
+          hints: [{ t: 'Search for Fiesta.', spot: { search: true } }, { t: 'Double-click the Fiesta folder in the results.', spot: { search: true } }, { t: `Press ${MOD}-A to select every photo, then drag them onto the card.`, spot: { card: true } }] })
+      ];
+    } },
+  { id: 's7', name: 'Clean-up day', blurb: 'Everything together, on a messy day.',
+    how: `<p>No new tricks. A messy Downloads folder, a few requests, and everything you’ve learned. For each one, pick the route with the fewest moves.</p>`,
+    keys: 'Two windows, sorting, and search are your fastest tools.',
+    requests() {
+      const imgs = ['IMG_4410.jpg', 'IMG_4411.jpg', 'IMG_4412.jpg'].map(n => P('Downloads/' + n)), fam = P('Pictures/2026/Family');
+      const inst = P('Downloads/installer.dmg'), docs = P('Documents');
+      const resumes = [P('Downloads/Resume.docx'), P('Downloads/Resume (1).docx')];
+      const biggest = FS.movies.slice().sort((a, b) => node(b).size - node(a).size)[0];
+      const resF = () => kidsOf(docs).find(id => node(id).type === 'folder' && norm(node(id).name) === 'resumes');
+      return [
+        doReq({ who: 'abuelo', text: `Put the three photos from ${tok('Downloads')} into ${tok('Pictures')} › ${tok('2026')} › ${tok('Family')}.`, par: 8,
+          check: () => { const k = allIn(imgs, fam); return { done: k === 3, value: k / 3, label: `${k} of 3 moved` }; },
+          onMove: wrongMoveMsg(imgs, 'Family'),
+          hints: [{ t: 'Open a second window.', spot: { newwin: true } }, { t: 'One window on Downloads, the other on Pictures › 2026 › Family.', spot: { side: 'Pictures' } }, { t: 'Select the three photos and drag them across.', spot: { file: imgs[0] } }] }),
+        doReq({ who: 'you', text: `Trash ${tok('installer.dmg')}.`, par: 1,
+          check: () => ({ done: node(inst).parent === FS.trash, value: node(inst).parent === FS.trash ? 1 : 0, label: node(inst).parent === FS.trash ? 'In the Trash' : 'Still here' }),
+          hints: [{ t: 'Drag it onto Trash in the sidebar.', spot: { side: 'Trash' } }] }),
+        doReq({ who: 'you', text: `Make a folder called ${tok('Resumes')} in ${tok('Documents')} and put both resumes from Downloads in it.`, par: 6,
+          check: () => { const f = resF(); const k = f ? allIn(resumes, f) : 0; return { done: !!f && k === 2, value: ((f ? 1 : 0) + k) / 3, label: f ? `Folder made. ${k} of 2 inside` : 'No Resumes folder yet' }; },
+          hints: [{ t: 'Point a window at Documents and click New folder.', spot: { newfolder: true } }, { t: 'Name it Resumes, then drag both resumes onto it from Downloads.', spot: { file: resumes[0] } }] }),
+        fetchReq({ who: 'danny', text: `Send me the biggest video in ${tok('Movies')} again.`, want: [biggest], par: 4,
+          wrong: n => n.type === 'mov' || n.type === 'mp4' ? `${esc(n.name)} is ${fmtSize(n)}. Sort by Size.` : null,
+          hints: [{ t: 'Open Movies in List view.', spot: { side: 'Movies' } }, { t: 'Sort by Size.', spot: { header: 'size' } }, { t: 'Fetch the top one.', spot: { file: biggest } }] }),
+        fetchReq({ who: 'rosa', text: `Which recipe calls for ${tok('anise')}? Send it to me.`, want: [P('Documents/Recipes/Biscochitos.docx')], par: 4,
+          after: 'That’s everything. You’re fetching like a pro.',
+          hints: [{ t: 'Search for anise.', spot: { search: true } }, { t: 'Use Everywhere and Names and contents.', spot: { scope: true } }, { t: 'Drag the recipe onto the card.', spot: { search: true } }] })
+      ];
+    } }
+];
+
+const Game = { active: false, si: 0, list: [], ri: -1, req: null, moves: 0, results: [], delivered: new Set(), hintLevel: 0, waiting: false };
+function stroke() { if (!Game.active || Game.waiting || !Game.req) return; Game.moves++; renderMoves(); }
+function starsFor(moves, par) { return moves <= par ? 3 : moves <= par + Math.max(2, Math.ceil(par / 2)) ? 2 : 1; }
+const noteEl = $('#note');
+function note(html, tone = 'tip') { noteEl.innerHTML = html; noteEl.className = 'note ' + tone; }
+function isUnlocked(i) { return i === 0 || data.settings.unlockAll || !!data.progress[SHIFTS[i - 1].id]; }
+
+function startShift(i) {
+  RNG = Math.random;
+  closeMenu(); closeQL();
+  desk.innerHTML = ''; wins = []; activeWin = null;
+  buildWorld();
+  Object.assign(Game, { active: false, si: i, list: SHIFTS[i].requests(), ri: -1, req: null, results: [], waiting: false });
+  $('#menu').hidden = true; $('#game').hidden = false;
+  $('#stitle').textContent = `Shift ${i + 1}: ${SHIFTS[i].name}`;
+  openWindow(FS.home);
+  $('#reqWrap').innerHTML = ''; note('Read the card, then press Start shift.', 'tip');
+  renderDots(); renderQueue();
+  const S = SHIFTS[i];
+  showCard(`<p class="kicker">Shift ${i + 1} of ${SHIFTS.length}</p><h2>${S.name}</h2>${S.how}<div class="howbox">${S.keys}</div>
+    <p class="keys">Every request has a <b>par</b>: the number of moves an expert would need. Each click, double-click, drag, view change, or search is one move, and a hint costs one too. Finish at or under par for three stars.</p>
+    <div class="card-actions"><button class="btn primary" id="goShift">Start</button><button class="btn" id="backMenu">Back to menu</button></div>`);
+  $('#goShift').onclick = () => { hideCard(); Game.active = true; nextRequest(); };
+  $('#backMenu').onclick = toMenu;
+  setTimeout(() => { const b = $('#goShift'); if (b) b.focus(); }, 60);
+}
+function nextRequest() {
+  Game.ri++;
+  if (Game.ri >= Game.list.length) return shiftReport();
+  const r = Game.req = Game.list[Game.ri];
+  Object.assign(Game, { moves: 0, hintLevel: 0, delivered: new Set(), waiting: false });
+  if (r.setup) r.setup();
+  renderCard(); renderDots(); renderQueue();
+  note(r.type === 'fetch' ? 'Find the file and drag it onto the card above.' : 'Do what the card says. It checks itself as you go.', 'tip');
+  if (r.type === 'do') updateProgress();
+}
+function renderCard() {
+  const r = Game.req, p = PEOPLE[r.who];
+  $('#reqWrap').innerHTML = `<div class="req" id="req"><div class="who"><span class="avatar" style="background:${p.color}">${p.i}</span><div><span class="sig">${p.name}</span><span class="role">${p.role}</span></div></div>
+    <p class="rtext">${r.text}</p>
+    ${r.type === 'fetch' ? `<div class="fetchzone" data-fetch>Drag ${r.want.length > 1 ? 'the files' : 'the file'} here<div class="got"></div></div>` : `<div class="prog"><span class="pbar"><i style="width:0"></i></span><span class="ptext"></span></div>`}
+    <div class="parline"><span>Par <b>${r.par}</b></span><span class="slots" id="slots"></span><span>Moves <b id="mv">0</b></span></div>
+    <div class="req-actions" id="reqActions"><button class="btn small" id="hintBtn">Hint (+1 move)</button></div></div>`;
+  $('#hintBtn').onclick = hint;
+  renderMoves();
+  typeText($('#req .rtext'));
+}
+let typeTimer = null, finishTyping = null;
+function typeText(target) {
+  clearTimeout(typeTimer);
+  if (finishTyping) finishTyping();
+  if (!target) return;
+  target.style.minHeight = target.offsetHeight + 'px';
+  const nodes = [];
+  const walk = n => [...n.childNodes].forEach(c => { if (c.nodeType === 3) { if (c.textContent.length) nodes.push([c, c.textContent]); c.textContent = ''; } else walk(c); });
+  walk(target);
+  const hiddenParents = new Set();
+  nodes.forEach(([n]) => { if (n.parentNode !== target) { n.parentNode.style.display = 'none'; hiddenParents.add(n.parentNode); } });
+  const caret = el('span', 'caret'); target.appendChild(caret);
+  let ni = 0, ci = 0, done = false;
+  const finish = () => {
+    if (done) return; done = true; finishTyping = null; clearTimeout(typeTimer);
+    nodes.forEach(([n, t]) => { n.textContent = t; });
+    hiddenParents.forEach(p => { p.style.display = ''; });
+    caret.remove();
+  };
+  finishTyping = finish;
+  if (reduced) return finish();
+  const card = target.closest('.req');
+  if (card) card.addEventListener('pointerdown', finish, { once: true });
+  const step = () => {
+    if (done || !target.isConnected) return;
+    if (ni >= nodes.length) return finish();
+    const [n, t] = nodes[ni];
+    if (ci === 0 && n.parentNode !== target) n.parentNode.style.display = '';
+    ci++;
+    n.textContent = t.slice(0, ci);
+    n.parentNode.insertBefore(caret, n.nextSibling);
+    const ch = t[ci - 1];
+    if (ci >= t.length) { ni++; ci = 0; }
+    if (ch !== ' ' && Math.random() < .45) tone(1700 + Math.random() * 500, .012, 'square', .006);
+    typeTimer = setTimeout(step, /[.!?]/.test(ch) ? 260 : /[,:›]/.test(ch) ? 110 : 14 + Math.random() * 18);
+  };
+  typeTimer = setTimeout(step, 280);
+}
+function renderMoves() {
+  const r = Game.req; if (!r) return;
+  const mv = $('#mv'); if (mv) mv.textContent = Game.moves;
+  const s = $('#slots'); if (!s) return;
+  const n = Math.max(r.par, Game.moves);
+  let h = ''; for (let i = 0; i < n; i++) h += `<span class="slot${i < Game.moves ? (i < r.par ? ' used' : ' over') : ''}"></span>`;
+  s.innerHTML = h;
+}
+function updateProgress() {
+  const r = Game.req; if (!r || r.type !== 'do') return null;
+  const st = r.check();
+  const bar = $('#req .pbar i'), tx = $('#req .ptext');
+  if (bar) bar.style.width = Math.round(st.value * 100) + '%';
+  if (tx) tx.textContent = st.label;
+  return st;
+}
+function shakeCard() { const c = $('#req'); if (!c) return; c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); }
+Game.fetch = ids => {
+  const r = Game.req;
+  if (!Game.active || !r) return;
+  if (Game.waiting) { note('This request is done. Press Next request.', 'tip'); return; }
+  if (r.type !== 'fetch') { note('This request isn’t asking for a file to be sent. Follow the steps on the card.', 'slip'); shakeCard(); return; }
+  stroke('drag');
+  const right = ids.filter(id => r.want.includes(id)), wrong = ids.filter(id => !r.want.includes(id));
+  right.forEach(id => Game.delivered.add(id));
+  const got = $('#req .got'); if (got) got.innerHTML = [...Game.delivered].map(id => `<span>${esc(node(id).name)}</span>`).join('');
+  if (wrong.length) {
+    const n = node(wrong[0]); const custom = r.wrong && r.wrong(n);
+    note((right.length ? `${right.length} right, but ` : '') + (custom || `${tok(n.name)} isn’t what they asked for. Read the card again.`), 'slip');
+    sfx.slip(); shakeCard();
+  }
+  if (r.want.every(id => Game.delivered.has(id))) complete();
+  else if (right.length && !wrong.length) { note(`${Game.delivered.size} of ${r.want.length} sent. Keep going.`, 'tip'); sfx.drop(); }
+};
+Game.changed = info => {
+  const r = Game.req;
+  if (!Game.active || !r || Game.waiting || r.type !== 'do') return;
+  if (r.onMove && info.moved) { const m = r.onMove(info.moved, info.dest); if (m) { note(m, 'slip'); sfx.slip(); } }
+  const st = updateProgress();
+  if (st && st.done) complete();
+};
+Game.peeked = () => {};
+function complete() {
+  const r = Game.req; Game.waiting = true;
+  if (finishTyping) finishTyping();
+  const stars = starsFor(Game.moves, r.par);
+  Game.results.push({ who: r.who, moves: Game.moves, par: r.par, stars });
+  const c = $('#req');
+  c.appendChild(el('div', 'stamp', r.type === 'fetch' ? 'SENT' : 'DONE'));
+  const diff = Game.moves - r.par;
+  const line = diff < 0 ? `${-diff} under par!` : diff === 0 ? 'Right on par.' : `${diff} over par.`;
+  $('#reqActions').innerHTML = `<div class="resline">${line} <span class="st">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span></div>`;
+  const act = el('div', 'req-actions', `<button class="btn primary small" id="nextReq">${Game.ri + 1 < Game.list.length ? 'Next request' : 'Finish shift'}</button>`);
+  c.appendChild(act);
+  $('#nextReq').onclick = nextRequest;
+  setTimeout(() => { const b = $('#nextReq'); if (b) b.focus({ preventScroll: true }); }, 50);
+  note(r.after || (stars === 3 ? 'Clean and quick.' : stars === 2 ? 'Done. There’s a shorter route; a replay might find it.' : 'Done, the long way around. The hints show the short route.'), stars === 3 || r.after ? 'good' : 'tip');
+  sfx.stamp(); renderDots(); renderQueue();
+}
+function hint() {
+  const r = Game.req; if (!r || Game.waiting) return;
+  const h = r.hints[Math.min(Game.hintLevel, r.hints.length - 1)];
+  Game.hintLevel++;
+  stroke('hint'); sfx.hint();
+  note(`<b>Hint ${Math.min(Game.hintLevel, r.hints.length)} of ${r.hints.length}.</b> ${esc(h.t)}`, 'tip');
+  spot(h.spot);
+}
+function spot(s) {
+  if (!s) return;
+  const w = activeWin || wins[0];
+  let targets = [];
+  const inW = sel => w ? [...w.el.querySelectorAll(sel)] : [];
+  if (s.side) { const id = s.side === 'Trash' ? FS.trash : s.side === 'Home' ? FS.home : P(s.side); targets = inW(`.fside [data-folder="${id}"]`); }
+  else if (s.view) targets = inW(`.seg [data-v="${s.view}"]`);
+  else if (s.header) { targets = inW(`[data-sort="${s.header}"]`); if (!targets.length) targets = inW('.seg [data-v="list"]'); }
+  else if (s.search) targets = inW('.fsearch');
+  else if (s.scope) { targets = inW('.chip[data-scope="all"]'); if (!targets.length) targets = inW('.fsearch'); }
+  else if (s.mode) { targets = inW('.chip[data-mode="contents"]'); if (!targets.length) targets = inW('.fsearch'); }
+  else if (s.newwin) targets = inW('[data-a="newwin"]');
+  else if (s.newfolder) targets = inW('[data-a="newfolder"]');
+  else if (s.card) targets = [$('#req')];
+  else if (s.crumb) targets = inW(`[data-crumb="${s.crumb}"]`);
+  else if (s.file) {
+    targets = [...desk.querySelectorAll(`.fcontent [data-id="${s.file}"]`)];
+    if (!targets.length && FS.nodes.has(s.file)) { const top = pathIds(s.file).find(id => FS.fav.includes(id) || id === FS.trash); if (top) targets = inW(`.fside [data-folder="${top}"]`); }
+  }
+  targets.filter(Boolean).forEach(t => { t.classList.remove('spot'); void t.offsetWidth; t.classList.add('spot'); setTimeout(() => t.classList.remove('spot'), 4600); });
+}
+function renderDots() {
+  $('#rdots').innerHTML = Game.list.map((r, i) => { const res = Game.results[i]; return `<span class="rdot${res ? ' s' + res.stars : ''}${i === Game.ri && !Game.waiting ? ' cur' : ''}" title="${PEOPLE[r.who].name}"></span>`; }).join('');
+}
+function renderQueue() {
+  const items = Game.list.map((r, i) => `<div class="${i < Game.results.length ? 'done' : ''}">${i === Game.ri ? '▸ ' : ''}${PEOPLE[r.who].name}: ${r.type === 'fetch' ? 'send a file' : 'tidy up'}</div>`).join('');
+  $('#queue').innerHTML = `<h4>Today’s requests</h4>${items}`;
+}
+function shiftReport() {
+  Game.active = false; Game.req = null;
+  const S = SHIFTS[Game.si];
+  const tm = Game.results.reduce((a, r) => a + r.moves, 0), tp = Game.results.reduce((a, r) => a + r.par, 0);
+  const stars = tm <= tp ? 3 : tm <= Math.ceil(tp * 1.5) ? 2 : 1;
+  const prev = data.progress[S.id];
+  const first = !prev, better = prev && tm < prev.best;
+  data.progress[S.id] = { stars: Math.max(stars, prev ? prev.stars : 0), best: prev ? Math.min(prev.best, tm) : tm, plays: (prev ? prev.plays : 0) + 1 };
+  save();
+  const next = SHIFTS[Game.si + 1];
+  const msg = stars === 3 ? 'At or under par overall. Expert filing.' : stars === 2 ? `Within reach of par. Finish in ${tp} moves or fewer for the third star.` : 'All requests done. The hints show the short routes; a replay will cut your moves.';
+  showCard(`<p class="kicker">Shift ${Game.si + 1} complete</p><h2>${S.name}</h2>
+    <div class="bigstars">${[0, 1, 2].map(i => `<span class="${i < stars ? '' : 'off'}">★</span>`).join('')}</div>
+    <p>${msg} ${better ? 'That’s a new personal best.' : ''}</p>
+    <table class="report">${Game.results.map(r => `<tr><td>${PEOPLE[r.who].name}</td><td class="num">${r.moves} moves, par ${r.par}</td><td>${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}</td></tr>`).join('')}
+    <tr><td><b>Total</b></td><td class="num"><b>${tm} moves, par ${tp}</b></td><td></td></tr></table>
+    <div class="card-actions">${next ? `<button class="btn primary" id="rNext">Next: ${next.name}</button>` : ''}<button class="btn${next ? '' : ' primary'}" id="rAgain">Replay</button><button class="btn" id="rMenu">Menu</button></div>`);
+  if (next) $('#rNext').onclick = () => { hideCard(); startShift(Game.si + 1); };
+  $('#rAgain').onclick = () => { hideCard(); startShift(Game.si); };
+  $('#rMenu').onclick = toMenu;
+  sfx.stamp();
+}
+function showCard(h) { $('#card').innerHTML = h; $('#overlay').hidden = false; }
+function hideCard() { $('#overlay').hidden = true; }
+function toMenu() { hideCard(); closeMenu(); closeQL(); Game.active = false; $('#game').hidden = true; $('#menu').hidden = false; renderMenu(); }
+$('#toMenu').onclick = toMenu;
+
+function renderMenu() {
+  const total = SHIFTS.reduce((a, s) => a + ((data.progress[s.id] || {}).stars || 0), 0);
+  $('#cabinet').innerHTML = SHIFTS.map((s, i) => {
+    const pr = data.progress[s.id], un = isUnlocked(i);
+    return `<button class="drawer${un ? '' : ' locked'}" data-i="${i}" ${un ? '' : 'aria-disabled="true"'}><span class="dn">Shift ${i + 1}</span><h3>${s.name}</h3><p>${s.blurb}</p><span class="dstars">${pr ? '★'.repeat(pr.stars) + '☆'.repeat(3 - pr.stars) + `<span style="font-size:13px;letter-spacing:0;opacity:.8"> best ${pr.best} moves</span>` : un ? '' : 'Locked'}</span></button>`;
+  }).join('');
+  $('#cabinet').querySelectorAll('.drawer').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.i; if (isUnlocked(i)) startShift(i); else { b.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], { duration: 250 }); } }));
+  $('#menuTotal').textContent = `${total} of ${SHIFTS.length * 3} stars earned. Each shift opens the next one.`;
+}
+
+/* settings */
+const sSound = $('#sSound'), sDbl = $('#sDbl'), sUnlock = $('#sUnlock'), dlg = $('#settings');
+$('#openSettings').onclick = () => { sSound.checked = data.settings.sound; sDbl.value = String(data.settings.dbl); if (!sDbl.value) sDbl.value = '450'; sUnlock.checked = data.settings.unlockAll; dlg.showModal(); };
+sSound.onchange = () => { data.settings.sound = sSound.checked; save(); };
+sDbl.onchange = () => { data.settings.dbl = +sDbl.value; save(); };
+sUnlock.onchange = () => { data.settings.unlockAll = sUnlock.checked; save(); renderMenu(); };
+$('#sReset').onclick = () => { if (confirm('Clear all stars and best scores?')) { data.progress = {}; save(); renderMenu(); } };
+$('#sClose').onclick = () => dlg.close();
+
+addEventListener('resize', () => { wins.forEach(w => { const W = desk.clientWidth, H = desk.clientHeight; w.el.style.width = Math.min(w.el.offsetWidth, W - 8) + 'px'; w.el.style.height = Math.min(w.el.offsetHeight, H - 8) + 'px'; w.el.style.left = clamp(w.el.offsetLeft, 0, Math.max(0, W - w.el.offsetWidth)) + 'px'; w.el.style.top = clamp(w.el.offsetTop, 0, Math.max(0, H - w.el.offsetHeight)) + 'px'; }); });
+renderMenu();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1504 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Starpoint: learn the mouse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E6ECF7; --bg2:#D3DDF1; --surface:#FFFFFF; --ink:#1C2147; --muted:#565D86;
+  --line:rgba(28,33,71,.13); --line-strong:rgba(28,33,71,.34);
+  --star:#E3A912; --star-ink:#8A6200; --glow:#1F978D; --violet:#7A62E8;
+  --slip:#C9445D; --slip-bg:#FBE4E8; --good-bg:#DCF2EF;
+  --stage:#F4F7FD; --stage-dot:rgba(28,33,71,.07);
+  --desk:#D3DCEE; --win:#FFFFFF; --title:#E9EDF6; --title-active:#FFFFFF;
+  --paper:#FFFFFF; --folder:#6FA6E0; --folder-front:#93C2F0;
+  --sel:#2F6FDB; --sel-soft:rgba(47,111,219,.17);
+  --shadow:0 12px 32px -14px rgba(28,33,71,.38);
+  --hover-ms:900ms;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#131735; --bg2:#1C2250; --surface:#1F2550; --ink:#EEF0FA; --muted:#A7ACD0;
+    --line:rgba(238,240,250,.12); --line-strong:rgba(238,240,250,.32);
+    --star:#F5C855; --star-ink:#F5C855; --glow:#6FD8CD; --violet:#A595FF;
+    --slip:#F27F91; --slip-bg:rgba(242,127,145,.13); --good-bg:rgba(111,216,205,.13);
+    --stage:#181D44; --stage-dot:rgba(238,240,250,.10);
+    --desk:#252B5A; --win:#2C3266; --title:#252A57; --title-active:#373E78;
+    --paper:#E9ECF7; --folder:#4F86C9; --folder-front:#6EA2DF;
+    --sel:#6E9BF2; --sel-soft:rgba(110,155,242,.24);
+    --shadow:0 16px 36px -14px rgba(0,0,0,.65);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131735; --bg2:#1C2250; --surface:#1F2550; --ink:#EEF0FA; --muted:#A7ACD0;
+  --line:rgba(238,240,250,.12); --line-strong:rgba(238,240,250,.32);
+  --star:#F5C855; --star-ink:#F5C855; --glow:#6FD8CD; --violet:#A595FF;
+  --slip:#F27F91; --slip-bg:rgba(242,127,145,.13); --good-bg:rgba(111,216,205,.13);
+  --stage:#181D44; --stage-dot:rgba(238,240,250,.10);
+  --desk:#252B5A; --win:#2C3266; --title:#252A57; --title-active:#373E78;
+  --paper:#E9ECF7; --folder:#4F86C9; --folder-front:#6EA2DF;
+  --sel:#6E9BF2; --sel-soft:rgba(110,155,242,.24);
+  --shadow:0 16px 36px -14px rgba(0,0,0,.65);
+  color-scheme:dark;
+}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(120% 70% at 50% -10%, var(--bg2), transparent 70%);}
+[hidden]{display:none !important}
+button{font:inherit;color:inherit}
+#app{height:100%}
+.screen{height:100%}
+
+/* buttons */
+.btn{border:1px solid var(--line-strong);background:var(--surface);border-radius:999px;padding:.55em 1.15em;font-weight:700;cursor:pointer;transition:transform .12s, background .2s}
+.btn:hover{border-color:var(--ink)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.primary:hover{background:var(--ink);opacity:.9}
+.btn.small{padding:.3em .85em;font-size:14px}
+.btn:focus-visible,.node:focus-visible{outline:3px solid var(--sel);outline-offset:3px}
+
+/* ---------- map ---------- */
+#map{display:flex;flex-direction:column;overflow:auto}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:20px 28px 0;flex-wrap:wrap}
+.brand h1{margin:0;font-size:clamp(46px,7vw,84px);line-height:.9;font-weight:700;letter-spacing:-.03em}
+.allgames{display:inline-block;margin-bottom:10px;font-size:15px;font-weight:700;color:var(--muted);text-decoration:none}
+.allgames:hover{color:var(--ink);text-decoration:underline}
+.brand p{margin:.55em 0 0;color:var(--muted);font-size:19px}
+.top-right{display:flex;align-items:center;gap:14px}
+.total{font-weight:700;font-variant-numeric:tabular-nums;font-size:18px}
+.tstar{color:var(--star)}
+.map-body{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;padding:12px 28px 28px;min-height:520px}
+.sky{position:relative;min-height:380px}
+.sky svg{width:100%;height:100%;display:block;overflow:visible}
+.cline{stroke:var(--line-strong);stroke-width:.32;stroke-dasharray:.9 1.1;fill:none}
+.cline.lit{stroke:var(--star);stroke-dasharray:none;stroke-width:.45;opacity:.85}
+.node{cursor:pointer;outline:none}
+.node .hit{fill:transparent}
+.node .halo{fill:var(--star);opacity:0;transition:opacity .3s}
+.node .ring{fill:none;stroke:var(--star);stroke-width:.35;opacity:0}
+.node .core{fill:var(--surface);stroke:var(--line-strong);stroke-width:.4;transition:r .2s}
+.node.done .core{fill:var(--star);stroke:none}
+.node.done .halo{opacity:.2}
+.node.locked{cursor:not-allowed}
+.node.locked .core{fill:var(--line);stroke:none}
+.node.next .ring{opacity:1;animation:ringpulse 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+.node.sel .core{stroke:var(--ink);stroke-width:.7}
+.node:hover:not(.locked) .halo{opacity:.32}
+.nlab{font-size:2.5px;fill:var(--muted);font-weight:600}
+.node.done .nlab,.node.sel .nlab{fill:var(--ink)}
+.node.locked .nlab{opacity:.55}
+.nst{font-size:2.1px;fill:var(--star);letter-spacing:.2px}
+@keyframes ringpulse{0%{transform:scale(.8);opacity:.9}100%{transform:scale(2.1);opacity:0}}
+.panel{display:flex;flex-direction:column;gap:16px}
+.welcome{margin:0;font-size:17px;color:var(--muted)}
+.pcard{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:22px 24px;box-shadow:var(--shadow)}
+.pstep{margin:0;color:var(--muted);font-size:14px}
+.pcard h2{margin:.1em 0 .3em;font-size:32px;line-height:1.05;letter-spacing:-.02em}
+.pcard p{margin:.4em 0}
+.pbest{display:flex;gap:10px;align-items:center;color:var(--muted);font-size:15px}
+.pbest .stars{color:var(--star);font-size:20px;letter-spacing:2px}
+.pnote{font-size:14px;color:var(--muted)}
+.plock{color:var(--muted);font-weight:600}
+.pcard .btn{margin-top:10px}
+.daily{background:transparent;border:1.5px dashed var(--line-strong);border-radius:22px;padding:18px 22px}
+.daily h3{margin:0;font-size:20px}
+.daily p{margin:.3em 0;font-size:15px}
+.dmeta{display:flex;gap:16px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* ---------- play ---------- */
+#play{display:grid;grid-template-rows:auto 1fr;position:relative;height:100%}
+.hud{display:flex;align-items:center;gap:18px;padding:10px 18px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--surface) 55%,var(--bg))}
+.hud .hbrand{font-weight:700;font-size:20px}
+.hud .ltitle{color:var(--muted);white-space:nowrap}
+.pmain{display:grid;grid-template-columns:330px minmax(0,1fr);min-height:0}
+.clip{background:color-mix(in srgb,var(--surface) 55%,var(--bg));border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+.stagewrap{display:flex;padding:14px;min-height:0}
+.req{position:relative;background:var(--surface);border-radius:6px 6px 14px 14px;padding:20px 18px 16px;box-shadow:var(--shadow);border-top:6px solid var(--star)}
+.who{display:flex;align-items:center;gap:11px}
+.avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--bg);padding:5px}
+.sig{font-family:Caveat,"Segoe Print","Bradley Hand",cursive;font-size:27px;line-height:1;display:block}
+.role{display:block;font-size:13px;color:var(--muted)}
+.rtext{font-size:22px;font-weight:700;line-height:1.3;margin:12px 0 4px;min-height:2.6em}
+.caret{display:inline-block;width:2px;height:1.05em;background:var(--star);vertical-align:-3px;margin-left:1px;animation:caret 1s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
+.parline{margin-top:12px;display:flex;align-items:center;gap:10px;font-size:14px}
+.parline b{font-size:16px}
+.parline .mlabel{color:var(--muted)}
+.req-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.req-actions .nudge{border-color:var(--ink);box-shadow:0 0 0 3px var(--sel-soft)}
+.note{border-radius:12px;padding:11px 14px;background:var(--surface);border-left:5px solid var(--sel);font-size:15.5px;line-height:1.45;box-shadow:var(--shadow)}
+.note.slip{border-color:var(--slip);background:var(--slip-bg)}
+.note.good{border-color:var(--glow);background:var(--good-bg)}
+.pips{display:flex;gap:7px;flex-wrap:wrap;flex:1;justify-content:center;align-items:center}
+.pip{width:10px;height:10px;border-radius:50%;background:var(--line);transition:transform .2s}
+.pip.review{background:transparent;box-shadow:inset 0 0 0 2px var(--line-strong)}
+.pip.done{background:var(--star);box-shadow:none}
+.pip.done.review{background:var(--glow)}
+.pip.done.slip{background:linear-gradient(90deg,var(--star) 50%,var(--slip) 50%)}
+.pip.done.review.slip{background:linear-gradient(90deg,var(--glow) 50%,var(--slip) 50%)}
+.pip.cur{transform:scale(1.45);box-shadow:0 0 0 2px var(--star)}
+.stats{display:flex;align-items:center;gap:14px;white-space:nowrap}
+.score{font-weight:800;font-variant-numeric:tabular-nums;min-width:4ch;text-align:right}
+.combo{font-weight:700;color:var(--glow);font-variant-numeric:tabular-nums;opacity:0;transition:opacity .2s}
+.combo.on{opacity:1}
+.meter{display:flex;gap:2px;font-size:20px;line-height:1}
+.meter span{color:var(--line-strong);transition:color .3s}
+.meter span.on{color:var(--star)}
+.meter span.lost{animation:lose .6s}
+@keyframes lose{30%{transform:scale(1.5) rotate(-15deg);color:var(--slip)}}
+.tag{display:inline-block;margin-top:10px;font-size:13px;font-weight:700;color:var(--glow);border:1.5px solid var(--glow);border-radius:999px;padding:0 .7em}
+.tok{display:inline;padding:0 .25em;border-radius:.25em;background:var(--sel-soft);white-space:nowrap}
+.arrow{color:var(--muted);font-weight:400}
+.stage{position:relative;flex:1;border-radius:16px;overflow:hidden;background-color:var(--stage);
+  background-image:radial-gradient(var(--stage-dot) 1px, transparent 1.5px);background-size:22px 22px;border:1px solid var(--line);min-height:300px;user-select:none;-webkit-user-select:none}
+#scene,.root{position:absolute;inset:0}
+.fx{position:absolute;inset:0;pointer-events:none;z-index:40}
+
+/* mouse glyph */
+.mouse-glyph{display:block;width:100%;height:auto}
+.m-body{fill:var(--surface);stroke:var(--line-strong);stroke-width:2.5}
+.m-btn{fill:transparent}
+.m-btn.on{fill:var(--star)}
+.m-seam{stroke:var(--line-strong);stroke-width:2;fill:none}
+.m-x{font-size:10px;font-weight:800;fill:var(--ink);text-anchor:middle}
+
+/* orbs */
+.orb{position:absolute;cursor:pointer;border-radius:50%;touch-action:manipulation}
+.orb svg{width:100%;height:100%;overflow:visible;display:block}
+.o-halo{fill:var(--star);opacity:.15;transition:opacity .2s}
+.orb:hover .o-halo{opacity:.3}
+.o-core{fill:var(--star)}
+.o-spark{fill:#fff;opacity:.92}
+.k-hover .o-halo,.k-hover .o-core{fill:var(--glow)}
+.k-right .o-halo,.k-right .o-core{fill:var(--violet)}
+.o-dots{fill:none;stroke:var(--glow);stroke-width:2.5;stroke-dasharray:1.5 5;stroke-linecap:round}
+.o-ring{fill:none;stroke:var(--glow);stroke-width:6;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .25s;transform:rotate(-90deg)}
+.orb.filling .o-ring{stroke-dashoffset:0;transition:stroke-dashoffset var(--hover-ms) linear}
+.o-r1,.o-r2{fill:none;stroke:var(--star);stroke-width:3}
+.orb.half .o-r1{stroke:var(--ink)}
+.badge{position:absolute;right:-4px;top:-4px;background:var(--violet);color:#fff;font-size:11px;font-weight:800;border-radius:7px;padding:0 5px;line-height:16px}
+.orb.lit{animation:litpop .45s forwards;pointer-events:none}
+@keyframes litpop{to{transform:scale(1.7);opacity:0}}
+.shake{animation:shake .42s}
+@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+
+/* effects */
+.spark{position:absolute;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--star);animation:fly .75s cubic-bezier(.2,.7,.3,1) forwards}
+.spark.big{width:9px;height:9px;margin:-4.5px;background:var(--glow)}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.floattext{position:absolute;font-weight:800;color:var(--star-ink);transform:translate(-50%,-50%);animation:rise .9s forwards;white-space:nowrap;font-size:18px}
+.floattext.combo-t{color:var(--glow);font-size:15px}
+@keyframes rise{to{transform:translate(-50%,-150%);opacity:0}}
+.missmark{position:absolute;width:30px;height:30px;margin:-15px;border:2.5px solid var(--slip);border-radius:50%;animation:missfade .7s forwards}
+@keyframes missfade{from{transform:scale(.4);opacity:1}to{transform:scale(1.6);opacity:0}}
+.pulse{position:absolute;width:34px;height:34px;margin:-17px;border:3px solid var(--sel);border-radius:50%;animation:missfade .6s forwards}
+.pulse.right{border-color:var(--violet);border-style:dashed}
+.pulse.hover{border-color:var(--glow);animation-duration:1.1s}
+.pulse.press{background:var(--sel-soft)}
+.demo-box{position:absolute;border:1.5px dashed var(--sel);background:var(--sel-soft);width:0;height:0;transition-property:left,top,width,height;transition-timing-function:cubic-bezier(.45,0,.2,1)}
+
+/* ghost hand */
+.ghost{position:absolute;left:0;top:0;z-index:50;pointer-events:none;opacity:0;transition:transform .6s cubic-bezier(.45,0,.2,1),opacity .2s}
+.ghost.on{opacity:1}
+.ghost svg{width:24px;height:30px;margin:-1px 0 0 -1px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));transition:transform .15s}
+.ghost.pressed svg{transform:scale(.85)}
+.glabel{position:absolute;left:22px;top:24px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.glabel:empty{display:none}
+
+/* desk */
+.desk{position:absolute;inset:0;background:var(--desk)}
+.icon{width:88px;flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;border-radius:9px;cursor:default;touch-action:none}
+.icon svg{width:46px;height:46px;pointer-events:none}
+.icon .lbl{font-size:13px;padding:0 5px;border-radius:5px;text-align:center;line-height:1.3;overflow-wrap:anywhere;max-width:100%;pointer-events:none}
+.icon.sel{background:var(--sel-soft)}
+.icon.sel .lbl{background:var(--sel);color:#fff}
+.icon.goal{box-shadow:0 0 0 2px var(--star),0 0 22px -4px var(--star)}
+.icongrid{position:absolute;inset:0;padding:28px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:16px 20px}
+.has-bar .icongrid{top:34px}
+.popwin{position:absolute;left:50%;top:50%;width:220px;margin:-80px 0 0 -110px;background:var(--win);border-radius:10px;box-shadow:var(--shadow);border:1px solid var(--line);overflow:hidden;animation:zoomin .28s cubic-bezier(.2,.9,.3,1.2);z-index:20}
+.popbody{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px;font-weight:600}
+.popbody svg{width:52px;height:52px}
+@keyframes zoomin{from{transform:scale(.2);opacity:0}}
+
+.win{position:absolute;background:var(--win);border-radius:11px;box-shadow:var(--shadow);border:1px solid var(--line);overflow:hidden;display:flex;flex-direction:column;cursor:default}
+.tbar{height:30px;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--title);border-bottom:1px solid var(--line);font-size:13px;color:var(--muted);flex:none}
+.win.active .tbar{background:var(--title-active);color:var(--ink);font-weight:700}
+.dots{display:flex;gap:7px}
+.dots i{width:12px;height:12px;border-radius:50%;background:var(--line-strong)}
+.win.active .dots i:nth-child(1){background:#FF5F57}
+.win.active .dots i:nth-child(2){background:#FEBC2E}
+.win.active .dots i:nth-child(3){background:#28C840}
+.dots .close{cursor:pointer}
+.wtitle{flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wctl{display:flex;margin-right:-10px}
+.wctl i{width:34px;height:30px;display:grid;place-items:center;font-style:normal;color:var(--muted)}
+.wctl .close{cursor:pointer;font-size:17px}
+.wctl .close:hover{background:#E81123;color:#fff}
+.is-win .wtitle{text-align:left}
+.wbody{padding:14px;display:flex;flex-direction:column;gap:10px;flex:1}
+.wbar{height:30px;border-radius:7px;opacity:.85}
+.wline{height:9px;border-radius:5px;background:var(--line);width:85%}
+.wline.s{width:55%}
+.win.closing{animation:closing .25s forwards}
+@keyframes closing{to{transform:scale(.6);opacity:0}}
+
+.menubar{position:absolute;top:0;left:0;right:0;height:34px;display:flex;align-items:center;gap:2px;padding:0 10px;background:var(--title-active);border-bottom:1px solid var(--line);font-size:14.5px;z-index:5}
+.mlogo{width:16px;height:16px;margin-right:8px;color:var(--star)}
+.mtop{position:relative;padding:4px 11px;border-radius:6px;cursor:default}
+.mtop.open{background:var(--sel);color:#fff}
+.dropdown{position:absolute;top:calc(100% + 5px);left:0;min-width:190px;background:var(--win);border:1px solid var(--line);border-radius:9px;box-shadow:var(--shadow);padding:5px;color:var(--ink);z-index:10;font-weight:400}
+.dropdown.sub{top:-6px;left:calc(100% + 3px)}
+.dropdown.sub.flip{left:auto;right:calc(100% + 3px)}
+.mitem{position:relative;display:flex;justify-content:space-between;gap:18px;padding:5px 10px;border-radius:6px;white-space:nowrap;cursor:default}
+.mitem.hot,.mitem:hover{background:var(--sel);color:#fff}
+.chev{opacity:.7}
+.mitem.flash{animation:blink .14s 2}
+@keyframes blink{50%{background:transparent;color:var(--ink)}}
+.ctxmenu{position:absolute;min-width:150px;background:var(--win);border:1px solid var(--line);border-radius:9px;box-shadow:var(--shadow);padding:5px;z-index:30;animation:zoomin .15s ease-out;transform-origin:top left;font-size:14.5px}
+
+.bin{position:absolute;width:118px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 8px 8px;border-radius:16px;border:2px dashed transparent;transition:background .15s,border-color .15s,transform .15s}
+.bin svg{width:70px;height:58px;pointer-events:none}
+.bin .lbl{font-size:14px;font-weight:600}
+.bin.over{border-color:var(--sel);background:var(--sel-soft);transform:scale(1.07)}
+.bin.gulp{animation:gulp .45s}
+@keyframes gulp{40%{transform:scale(1.15)}}
+.drag-file{position:absolute;z-index:15}
+.drag-file.held{cursor:grabbing}
+.drag-file.dragging{z-index:25;opacity:.92}
+.drag-file.dragging svg{filter:drop-shadow(0 8px 10px rgba(0,0,0,.25))}
+.drag-file.springback{transition:transform .38s cubic-bezier(.3,1.5,.5,1)}
+.drag-file.into{transition:transform .3s ease-in,opacity .3s;opacity:0}
+.abs-icon{position:absolute}
+.marquee{position:absolute;border:1px solid var(--sel);background:var(--sel-soft);pointer-events:none;z-index:12}
+
+.listwin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,92%);background:var(--win);border-radius:11px;box-shadow:var(--shadow);border:1px solid var(--line);overflow:hidden}
+.lhead,.lrow{display:grid;grid-template-columns:1fr 84px 64px;padding:0 14px;align-items:center;font-size:14.5px}
+.lhead{font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line);height:28px}
+.lrow{height:34px;cursor:default}
+.lrow:nth-child(odd){background:rgba(127,127,140,.06)}
+.lrow.sel{background:var(--sel);color:#fff}
+.lrow .nm{display:flex;gap:8px;align-items:center}
+.lrow .nm svg{width:16px;height:19px}
+.lrow .k{color:inherit;opacity:.7}
+
+/* overlay cards */
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:60;padding:20px;overflow:auto}
+.card{background:var(--surface);border-radius:8px 8px 22px 22px;border-top:8px solid var(--star);padding:26px 30px;max-width:600px;width:100%;box-shadow:var(--shadow);animation:zoomin .3s cubic-bezier(.2,.9,.3,1.1)}
+.card .kicker{margin:0;color:var(--muted);font-size:15px;font-weight:700}
+.card h2{margin:0;font-size:34px;line-height:1.05;letter-spacing:-.02em}
+.card p{margin:.6em 0}
+.intro-head{display:flex;gap:18px;align-items:center;margin-bottom:6px}
+.intro-head .mouse-glyph{width:52px}
+.intro-head .pstep{margin:0}
+.how{background:var(--bg);border-radius:12px;padding:12px 16px;font-size:16.5px}
+.criteria{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:14px;margin:12px 0 4px}
+.criteria b{color:var(--star);font-weight:400;letter-spacing:1px}
+.card-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.res-stars{display:flex;gap:10px;font-size:52px;line-height:1;margin-bottom:10px}
+.res-stars span{color:var(--line-strong);transform:scale(.4);opacity:0;animation:starin .45s cubic-bezier(.2,1.6,.4,1) forwards}
+.res-stars span.on{color:var(--star)}
+@keyframes starin{to{transform:scale(1);opacity:1}}
+.res-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 0}
+.res-stats div{background:var(--bg);border-radius:12px;padding:8px 10px}
+.res-stats dt{font-size:12.5px;color:var(--muted)}
+.res-stats dd{margin:0;font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
+.newbest{font-size:12px;color:var(--glow);font-weight:700;display:block}
+.res-next{margin-top:14px;padding:12px 16px;border-radius:14px;border:1.5px dashed var(--line-strong);font-size:15px}
+
+/* settings */
+dialog{border:none;border-radius:22px;padding:24px 26px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow);width:min(440px,92vw)}
+dialog::backdrop{background:rgba(10,12,30,.45)}
+dialog h2{margin:0 0 12px;font-size:26px}
+.set-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.set-row:last-of-type{border-bottom:none}
+.set-row small{display:block;color:var(--muted);font-size:13px;line-height:1.3}
+select{font:inherit;padding:.3em .5em;border-radius:8px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--sel)}
+
+@media (max-width:860px){
+  .map-body{grid-template-columns:1fr;padding:8px 16px 24px}
+  .sky{min-height:300px}
+  .top{padding:16px 16px 0}
+  .hud{flex-wrap:wrap;gap:8px 14px}
+  .pips{order:3;flex-basis:100%}
+  .res-stats{grid-template-columns:repeat(2,1fr)}
+  .pmain{grid-template-columns:1fr;grid-template-rows:auto minmax(380px,1fr)}
+  .clip{border-right:none;border-bottom:1px solid var(--line)}
+}
+@media (prefers-reduced-motion: reduce){
+  .shake{animation:none;outline:3px solid var(--slip);outline-offset:3px;border-radius:12px}
+  .node.next .ring{animation:none;opacity:.6}
+  .card,.popwin,.ctxmenu{animation:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="map" class="screen">
+    <header class="top">
+      <div class="brand">
+        <a class="allgames" id="allGames" href="index.html">← All games</a>
+        <h1>Starpoint</h1>
+        <p>Learn the mouse, one star at a time.</p>
+      </div>
+      <div class="top-right">
+        <span class="total" id="total"></span>
+        <button class="btn small" id="openSettings">Settings</button>
+      </div>
+    </header>
+    <div class="map-body">
+      <div class="sky" id="sky"></div>
+      <aside class="panel" id="panel"></aside>
+    </div>
+  </section>
+
+  <section id="play" class="screen" hidden>
+    <div class="hud">
+      <button class="btn small" id="backBtn">Menu</button>
+      <span class="hbrand">Starpoint</span>
+      <span class="ltitle" id="ltitle"></span>
+      <div class="pips" id="pips"></div>
+      <div class="stats">
+        <span class="combo" id="combo"></span>
+        <span class="score" id="score">0</span>
+      </div>
+    </div>
+    <div class="pmain">
+      <aside class="clip">
+        <div class="req" id="req">
+          <div class="who"><span class="avatar" id="coachGlyph"></span><div><span class="sig" id="lname"></span><span class="role" id="lrole"></span></div></div>
+          <span class="tag" id="tag" hidden></span>
+          <p class="rtext" id="prompt" aria-live="polite"></p>
+          <div class="parline" id="parline"><span>Slips <b id="slipsN">0</b></span><span class="meter" id="meter" aria-label="Stars you’re on track for"><span>★</span><span>★</span><span>★</span></span><span class="mlabel">on track</span></div>
+          <div class="req-actions"><button class="btn small showme" id="showMe">Hint: show me</button></div>
+        </div>
+        <div class="note tip" id="coach"><span id="coachText"></span></div>
+      </aside>
+      <div class="stagewrap">
+        <div class="stage" id="stage">
+          <div id="scene"></div>
+          <div class="fx" id="fx"></div>
+          <div class="ghost" id="ghost"><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M1 1 L1 23 L7 17.5 L11 27 L15 25.3 L11 16 L19 16 Z" fill="#fff" stroke="#1C2147" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="glabel" id="glabel"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
+  </section>
+
+  <dialog id="settings">
+    <h2>Settings</h2>
+    <div class="set-row"><label for="sSound">Sound</label><input type="checkbox" id="sSound"></div>
+    <div class="set-row"><label for="sDbl">Double-click speed<small>How quickly the second click has to follow the first.</small></label>
+      <select id="sDbl"><option value="650">Relaxed</option><option value="450">Standard</option><option value="320">Quick</option></select></div>
+    <div class="set-row"><label for="sBig">Larger targets</label><input type="checkbox" id="sBig"></div>
+    <div class="set-row"><label for="sUnlock">Unlock every skill<small>For teachers, or anyone who wants to skip ahead.</small></label><input type="checkbox" id="sUnlock"></div>
+    <div class="set-row"><span>Progress</span><button class="btn small" id="sReset">Reset progress</button></div>
+    <div class="card-actions"><button class="btn primary" id="sClose">Done</button></div>
+  </dialog>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+let RNG = Math.random;
+const pick = a => a[Math.floor(RNG() * a.length)];
+const pickR = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(RNG() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hashStr(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+const fmt = n => n.toLocaleString();
+const tok = s => `<span class="tok">${s}</span>`;
+const listAnd = a => a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ', and ' + a[a.length - 1];
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dayStr = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dayStr(d); };
+
+const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || '') || /Mac OS X/.test(navigator.userAgent);
+const MOD = isMac ? '⌘' : 'Ctrl';
+const MODNAME = isMac ? '⌘ Command' : 'Ctrl';
+const modDown = e => isMac ? e.metaKey : e.ctrlKey;
+const coarse = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+
+/* ---------- storage ---------- */
+const KEY = 'starpoint:v1';
+function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && typeof d === 'object') return d; } catch (e) {} return {}; }
+const saved = load();
+const data = {
+  progress: Object.assign({}, saved.progress),
+  settings: Object.assign({ sound: true, dbl: 450, big: false, unlockAll: false }, saved.settings),
+  daily: Object.assign({ last: null, streak: 0, date: null, best: 0 }, saved.daily)
+};
+function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} }
+
+/* ---------- sound ---------- */
+let actx = null;
+function tone(freq, dur = .18, type = 'sine', vol = .12, delay = 0) {
+  if (!data.settings.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + .03);
+  } catch (e) {}
+}
+const SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5, 1568, 1760];
+const sfx = {
+  ok(c) { const f = SCALE[Math.min(c - 1, SCALE.length - 1)]; tone(f, .26, 'sine', .12); tone(f * 2, .14, 'triangle', .035, .03); },
+  miss() { tone(220, .2, 'triangle', .09); tone(185, .26, 'triangle', .06, .07); },
+  pop() { tone(1250, .05, 'square', .018); },
+  star(i) { tone([784, 988, 1175][i], .5, 'sine', .11); tone([784, 988, 1175][i] * 1.5, .3, 'triangle', .03, .02); }
+};
+
+/* ---------- content ---------- */
+const LEVELS = [
+  { id: 'click', kind: 'click', name: 'Click', count: 8,
+    blurb: 'One press of the main button. It’s how you choose almost everything on a computer.',
+    how: 'Point at the star, then press and release the left button once.' },
+  { id: 'hover', kind: 'hover', name: 'Hover', count: 6,
+    blurb: 'Resting the pointer on something without clicking. Labels, tips, and some menus appear this way.',
+    how: 'Glide onto the star and hold still until its ring fills. No clicking.' },
+  { id: 'right', kind: 'right', name: 'Right-click', count: 6,
+    blurb: 'The second button opens a menu of extra choices for whatever you point at.',
+    how: isMac ? 'Click the right side of the mouse, tap with two fingers on a trackpad, or hold Control while you click. Then choose Light from the menu.'
+               : 'Click the right mouse button, or the lower-right corner of a touchpad. Then choose Light from the menu.' },
+  { id: 'double', kind: 'double', name: 'Double-click', count: 6,
+    blurb: 'Two quick clicks in the same spot. It opens files, folders, and apps.',
+    how: 'Keep the mouse still and click twice, quickly, like a knock-knock.' },
+  { id: 'open', kind: 'open', name: 'Select and open', count: 6,
+    blurb: 'On a desktop, one click selects an icon so you can work with it. A double-click opens it.',
+    how: 'Read whether to select or open, then click once or twice.' },
+  { id: 'front', kind: 'front', name: 'Windows', count: 6,
+    blurb: 'Click any visible part of a window to bring it to the front. The front window is the active one, and its title bar looks brighter.',
+    how: 'Find the edge of the window you need peeking out, and click it.' + (isMac ? ' The red dot at the top left closes a window.' : ' The × at the top right closes a window.') },
+  { id: 'menu', kind: 'menu', name: 'Menus', count: 5,
+    blurb: 'Menus keep commands tucked away until you need them.',
+    how: 'Click a menu name, then glide down to the command. A ▸ means more choices open to the side: rest on it, then slide straight across.' },
+  { id: 'drag', kind: 'drag', name: 'Drag and drop', count: 6,
+    blurb: 'Press, hold, move, release. It’s how files get moved into folders.',
+    how: 'Press and keep holding the button on the file. Move it over the folder until the folder lights up, then let go.' },
+  { id: 'marquee', kind: 'marquee', name: 'Drag to select', count: 5,
+    blurb: 'Drag a box across a group of icons to select them all at once.',
+    how: 'Press in empty space just outside the group, drag across it, then let go.' },
+  { id: 'range', kind: 'range', name: 'Shift-click', count: 5,
+    blurb: 'Select a whole run of items in a list without clicking each one.',
+    how: 'Click the first item. Then hold Shift and click the last. Everything between them is selected.' },
+  { id: 'add', kind: 'add', name: MOD + '-click', count: 5,
+    blurb: 'Pick out separate items one by one, or drop a single item from a selection.',
+    how: 'Hold ' + MODNAME + ' while you click to add an item, or to remove it. A plain click starts the selection over.' },
+  { id: 'final', kind: null, name: 'Tidy the desk', count: 12,
+    blurb: 'Every skill, mixed together. Nothing new to learn here.',
+    how: 'Read each instruction and use whichever skill it calls for.' }
+];
+const KINDS = ['click', 'hover', 'right', 'double', 'open', 'front', 'menu', 'drag', 'marquee', 'range', 'add'];
+const KIND_NAME = { click: 'click', hover: 'hover', right: 'right-click', double: 'double-click', open: 'select and open', front: 'windows', menu: 'menus', drag: 'drag and drop', marquee: 'drag to select', range: 'Shift-click', add: MOD + '-click' };
+const KIND_TIP = {
+  click: 'One click with the left button.',
+  hover: 'Rest the pointer on it and stay still until the ring fills.',
+  right: isMac ? 'Right-click (or Control-click), then choose Light.' : 'Right-click, then choose Light.',
+  double: 'Two quick clicks without moving the mouse.',
+  open: 'One click selects. Two quick clicks open.',
+  front: 'Click any visible part of the window you need.',
+  menu: 'Click the menu name first, then glide down to the command.',
+  drag: 'Press and hold on the file, move, then let go over the folder.',
+  marquee: 'Press in empty space, drag a box over the glowing files, then let go.',
+  range: 'Click the first one, then Shift-click the last.',
+  add: 'Hold ' + MOD + ' and click each one you need.'
+};
+const KIND_BTN = { click: 'left', hover: 'none', right: 'right', double: 'left2', open: 'left2', front: 'left', menu: 'left', drag: 'hold', marquee: 'hold', range: 'left', add: 'left' };
+const ACT_LABEL = { click: 'click', dbl: 'double-click', right: isMac ? 'right-click' : 'right-click', hover: 'rest here', press: 'press and hold', drag: 'keep holding, move', release: 'let go', shift: 'Shift + click', mod: MOD + ' + click' };
+
+const TYPE_COL = { jpg: '#3E9BD6', mp3: '#9B6BD6', docx: '#3C6FD1', txt: '#7A8199', pdf: '#D2536A' };
+const FOLDER_SVG = '<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M3 8a3 3 0 0 1 3-3h12l4 4h20a3 3 0 0 1 3 3v22a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="var(--folder)"/><path d="M3 14h42v20a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="var(--folder-front)"/></svg>';
+function fileSVG(t) {
+  return `<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M7 2h19l10 10v32a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="var(--paper)" stroke="var(--line-strong)" stroke-width="1.5"/><path d="M26 2v10h10" fill="none" stroke="var(--line-strong)" stroke-width="1.5"/><rect x="8" y="29" width="25" height="11" rx="2.5" fill="${TYPE_COL[t]}"/><text x="20.5" y="37.2" text-anchor="middle" font-size="${t.length > 3 ? 6.4 : 7.5}" font-weight="800" fill="#fff" font-family="system-ui,sans-serif">${t.toUpperCase()}</text></svg>`;
+}
+const iconSVG = t => t === 'folder' ? FOLDER_SVG : fileSVG(t);
+function makeIcon(name, type, cls) { const i = el('div', 'icon' + (cls ? ' ' + cls : ''), iconSVG(type) + `<span class="lbl">${name}</span>`); i.dataset.name = name; i.setAttribute('draggable', 'false'); return i; }
+
+const FILES = [{ n: 'Photos', t: 'folder' }, { n: 'Recipes', t: 'folder' }, { n: 'Taxes 2026', t: 'folder' }, { n: 'Letter.docx', t: 'docx' }, { n: 'Song.mp3', t: 'mp3' }, { n: 'Notes.txt', t: 'txt' }, { n: 'Garden.jpg', t: 'jpg' }, { n: 'Menu.pdf', t: 'pdf' }];
+const WINS = [{ t: 'Notes', c: '#E9B949' }, { t: 'Calendar', c: '#D2536A' }, { t: 'Photos', c: '#3E9BD6' }, { t: 'Music', c: '#9B6BD6' }, { t: 'Mail', c: '#2FA39A' }];
+const MENUS = {
+  File: [{ n: 'New Window' }, { n: 'Open…' }, { n: 'Save' }, { n: 'Export', sub: ['PDF', 'PNG', 'JPEG'] }],
+  Edit: [{ n: 'Undo' }, { n: 'Cut' }, { n: 'Copy' }, { n: 'Paste' }, { n: 'Select All' }],
+  View: [{ n: 'Sort By', sub: ['Name', 'Date', 'Size', 'Kind'] }, { n: 'Show Sidebar' }, { n: 'Zoom', sub: ['Zoom In', 'Zoom Out', 'Actual Size'] }],
+  Window: [{ n: 'Minimize' }, { n: 'Bring All to Front' }]
+};
+const DRAG_FILES = [{ n: 'Beach.jpg', t: 'jpg', bin: 'Photos' }, { n: 'Dog.jpg', t: 'jpg', bin: 'Photos' }, { n: 'Song.mp3', t: 'mp3', bin: 'Music' }, { n: 'Podcast.mp3', t: 'mp3', bin: 'Music' }, { n: 'Letter.docx', t: 'docx', bin: 'Documents' }, { n: 'Resume.pdf', t: 'pdf', bin: 'Documents' }, { n: 'Notes.txt', t: 'txt', bin: 'Documents' }];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const FRUITS = ['Apple', 'Pear', 'Plum', 'Kiwi', 'Fig', 'Lime', 'Peach', 'Mango', 'Grape', 'Lemon'];
+
+function mouseGlyph(mode) {
+  const L = (mode === 'left' || mode === 'left2' || mode === 'hold') ? ' on' : '';
+  const R = mode === 'right' ? ' on' : '';
+  const x = mode === 'left2' ? '<text x="17" y="26" class="m-x">2×</text>' : mode === 'hold' ? '<text x="17" y="26" class="m-x" font-size="8">hold</text>' : '';
+  return `<svg class="mouse-glyph" viewBox="0 0 60 84" aria-hidden="true"><rect x="4" y="4" width="52" height="76" rx="26" class="m-body"/><path d="M30 4 A26 26 0 0 0 4 30 L4 34 L30 34 Z" class="m-btn${L}"/><path d="M30 4 A26 26 0 0 1 56 30 L56 34 L30 34 Z" class="m-btn${R}"/><path d="M30 5 V34 M5 34 H55" class="m-seam"/>${x}</svg>`;
+}
+
+/* ---------- DOM ---------- */
+const mapEl = $('#map'), playEl = $('#play'), sky = $('#sky'), panel = $('#panel'), totalEl = $('#total');
+const sceneEl = $('#scene'), fx = $('#fx'), ghost = $('#ghost'), ghostLabel = $('#glabel');
+const promptEl = $('#prompt'), tagEl = $('#tag'), pipsEl = $('#pips'), scoreEl = $('#score'), comboEl = $('#combo'), meterEl = $('#meter'), ltitle = $('#ltitle');
+const coachEl = $('#coach'), coachText = $('#coachText'), coachGlyph = $('#coachGlyph'), showMeBtn = $('#showMe');
+const overlay = $('#overlay'), card = $('#card'), settingsDlg = $('#settings');
+
+const coach = {
+  say(text, tone = 'tip', glyph) {
+    coachText.innerHTML = text;
+    coachEl.className = 'note ' + tone;
+    if (glyph !== undefined) coachGlyph.innerHTML = mouseGlyph(glyph);
+  }
+};
+
+/* ---------- effects ---------- */
+const sceneRect = () => sceneEl.getBoundingClientRect();
+function centerOf(e) { const s = sceneRect(), r = e.getBoundingClientRect(); return { x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height / 2 }; }
+function localPt(ev) { const s = sceneRect(); return { x: ev.clientX - s.left, y: ev.clientY - s.top }; }
+function visiblePoint(target) {
+  const r = target.getBoundingClientRect(), s = sceneRect();
+  const c = [[.5, .5], [.5, .15], [.15, .5], [.85, .5], [.5, .85], [.12, .12], [.88, .12], [.12, .88], [.88, .88], [.3, .3], [.7, .7], [.3, .7], [.7, .3], [.06, .5], [.94, .5]];
+  for (const [fx_, fy] of c) {
+    const x = r.left + r.width * fx_, y = r.top + r.height * fy;
+    const hit = document.elementFromPoint(x, y);
+    if (hit && (hit === target || target.contains(hit))) return { x: x - s.left, y: y - s.top };
+  }
+  return { x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height / 2 };
+}
+function burst(p) {
+  if (!p) return;
+  const n = reduced ? 6 : 16;
+  for (let i = 0; i < n; i++) {
+    const s = el('i', 'spark' + (i % 3 === 0 ? ' big' : ''));
+    const a = (i / n) * Math.PI * 2 + Math.random() * .4, d = (reduced ? 22 : 38) + Math.random() * 52;
+    s.style.left = p.x + 'px'; s.style.top = p.y + 'px';
+    s.style.setProperty('--dx', Math.cos(a) * d + 'px'); s.style.setProperty('--dy', Math.sin(a) * d + 'px');
+    fx.appendChild(s); setTimeout(() => s.remove(), 850);
+  }
+}
+function floatText(p, text, cls) { if (!p) return; const t = el('div', 'floattext' + (cls ? ' ' + cls : ''), text); t.style.left = p.x + 'px'; t.style.top = p.y + 'px'; fx.appendChild(t); setTimeout(() => t.remove(), 950); }
+function missMark(p) { const m = el('div', 'missmark'); m.style.left = p.x + 'px'; m.style.top = p.y + 'px'; fx.appendChild(m); setTimeout(() => m.remove(), 750); }
+function shake(e) { e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); setTimeout(() => e.classList.remove('shake'), 450); }
+function pulse(p, act) {
+  const mk = (cls, delay) => setTimeout(() => { const r = el('div', 'pulse ' + cls); r.style.left = p.x + 'px'; r.style.top = p.y + 'px'; fx.appendChild(r); setTimeout(() => r.remove(), 1200); }, delay);
+  if (act === 'dbl') { mk('', 0); mk('', 160); }
+  else if (act === 'right') mk('right', 0);
+  else if (act === 'hover') mk('hover', 0);
+  else if (act === 'press') mk('press', 0);
+  else if (act === 'drag') return;
+  else mk('', 0);
+}
+
+/* ---------- game state ---------- */
+const G = { token: 0, ctx: null, mode: 'level', li: 0, queue: [], idx: -1, slips: 0, combo: 0, bestCombo: 0, score: 0, t0: 0, advTimer: null, lastStars: 3 };
+
+function thresholds() { return (G.mode === 'level' && LEVELS[G.li].id === 'final') ? [2, 6] : [1, 4]; }
+function starsFor(slips) { const [a, b] = thresholds(); return slips <= a ? 3 : slips <= b ? 2 : 1; }
+function isUnlocked(i) { return i === 0 || data.settings.unlockAll || !!data.progress[LEVELS[i - 1].id]; }
+function dailyUnlocked() { return data.settings.unlockAll || !!data.progress.double; }
+function unlockedKinds() {
+  if (data.settings.unlockAll) return KINDS.slice();
+  const k = LEVELS.filter(l => l.kind && data.progress[l.id]).map(l => l.kind);
+  return k.length ? k : ['click'];
+}
+
+function orbSize(task) {
+  let s;
+  if (G.mode === 'daily' || LEVELS[G.li].id === 'final') s = 60;
+  else if (G.li === 0) s = Math.max(60, 108 - task.i * 7);
+  else s = task.review ? 64 : 72;
+  return Math.round(s * (data.settings.big ? 1.3 : 1));
+}
+
+function buildQueue(li) {
+  const L = LEVELS[li];
+  if (L.id === 'final') { const ks = shuffle(KINDS.slice()); ks.push(pick(KINDS.slice(4))); return ks.map((k, i) => ({ kind: k, review: false, i: i + 3 })); }
+  const q = [];
+  for (let i = 0; i < L.count; i++) q.push({ kind: L.kind, review: false, i });
+  if (li === 0) return q;
+  const prev = LEVELS.slice(0, li).map(l => l.kind);
+  const recent = prev[prev.length - 1];
+  const rev = [recent, ...shuffle(prev.slice(0, -1))].slice(0, prev.length === 1 ? 2 : 3);
+  if (prev.length === 1) rev[1] = recent;
+  shuffle(rev);
+  [2, 4, 6].slice(0, rev.length).reverse().forEach((pos, k) => q.splice(Math.min(pos, q.length), 0, { kind: rev[k], review: true, i: 5 }));
+  return q;
+}
+function buildDaily() {
+  RNG = mulberry32(hashStr('starpoint' + dayStr()));
+  const kinds = unlockedKinds(); const q = [];
+  let last = null;
+  for (let i = 0; i < 15; i++) { let k = pick(kinds); if (k === last && kinds.length > 1) k = pick(kinds); q.push({ kind: k, review: false, i: 5 }); last = k; }
+  return q;
+}
+
+function makeCtx(task, root) {
+  const token = ++G.token;
+  const ctx = {
+    task, token, scene: root, timers: [], done: false, t0: performance.now(), slipsHere: 0,
+    size: orbSize(task), dbl: +data.settings.dbl, demo: null,
+    later(fn, ms) { const id = setTimeout(() => { if (G.token === token) fn(); }, ms); ctx.timers.push(id); return id; },
+    ok(p) { if (ctx.done || G.token !== token) return; ctx.done = true; onOk(ctx, p); },
+    miss(msg, target, p, opts) { if (ctx.done || G.token !== token) return; onMiss(ctx, msg, target, p, opts || {}); },
+    tip(msg) { if (!ctx.done && G.token === token) coach.say(msg, 'tip'); },
+    prompt(t) { promptEl.innerHTML = t; typeText(promptEl); }
+  };
+  return ctx;
+}
+
+function onOk(ctx, p) {
+  G.combo++; G.bestCombo = Math.max(G.bestCombo, G.combo);
+  const dt = (performance.now() - ctx.t0) / 1000;
+  let pts = 100 + 25 * Math.min(G.combo - 1, 8) + (dt < 1.5 ? 50 : dt < 3 ? 25 : 0);
+  if (ctx.task.review) pts += 25;
+  G.score += pts;
+  ctx.task.result = ctx.slipsHere ? 'slip' : 'clean';
+  sfx.ok(G.combo); burst(p); floatText(p, '+' + pts);
+  if (G.combo >= 3 && p) setTimeout(() => floatText({ x: p.x, y: p.y + 28 }, G.combo + ' in a row', 'combo-t'), 120);
+  const msg = ctx.slipsHere > 0 ? pickR(['There it is.', 'Got it that time.', 'Nice recovery.', 'That’s the one.'])
+    : G.combo >= 3 ? G.combo + ' in a row.' : pickR(['Nice.', 'Clean.', 'Smooth.', 'Yes.', 'Perfect.']);
+  coach.say(msg, 'good');
+  showMeBtn.classList.remove('nudge');
+  updateHUD(); renderPips();
+  G.advTimer = setTimeout(() => { if (G.ctx === ctx) next(); }, 600);
+}
+function onMiss(ctx, msg, target, p, opts) {
+  const count = opts.count !== false;
+  if (count) { G.slips++; ctx.slipsHere++; G.combo = 0; sfx.miss(); updateHUD(); }
+  if (target) shake(target);
+  if (p) missMark(p);
+  coach.say(msg, 'slip');
+  if (ctx.slipsHere >= 2) showMeBtn.classList.add('nudge');
+  if (count && ctx.slipsHere === 3 && ctx.demo) setTimeout(() => { if (G.ctx === ctx && !ctx.done) playDemo(); }, 700);
+}
+
+/* ---------- demo ("show me") ---------- */
+let demoBusy = false;
+async function playDemo() {
+  const ctx = G.ctx; if (!ctx || !ctx.demo || demoBusy || ctx.done) return;
+  demoBusy = true; const tk = ctx.token; let steps = [];
+  let box = null, prev = null;
+  try {
+    steps = ctx.demo();
+    ghost.classList.add('on');
+    for (const s of steps) {
+      if (G.token !== tk) break;
+      if (s.prep) { s.prep(); await sleep(260); }
+      const target = s.elFn ? s.elFn() : s.el;
+      const p = s.pt ? s.pt() : (target ? visiblePoint(target) : null);
+      if (!p) continue;
+      const dur = s.act === 'drag' ? 950 : 560;
+      ghost.style.transitionDuration = dur + 'ms, 200ms';
+      if (s.act === 'drag' && s.box && prev) {
+        box = el('div', 'demo-box'); box.style.left = prev.x + 'px'; box.style.top = prev.y + 'px'; fx.appendChild(box);
+        const pv = prev;
+        requestAnimationFrame(() => requestAnimationFrame(() => { box.style.transitionDuration = dur + 'ms'; box.style.left = Math.min(pv.x, p.x) + 'px'; box.style.top = Math.min(pv.y, p.y) + 'px'; box.style.width = Math.abs(p.x - pv.x) + 'px'; box.style.height = Math.abs(p.y - pv.y) + 'px'; }));
+      }
+      ghostLabel.textContent = s.act === 'drag' ? (s.label || ACT_LABEL.drag) : '';
+      ghost.style.transform = `translate(${p.x}px,${p.y}px)`;
+      await sleep(dur + 60);
+      if (G.token !== tk) break;
+      ghostLabel.textContent = s.label || ACT_LABEL[s.act] || '';
+      ghost.classList.toggle('pressed', s.act === 'press' || s.act === 'drag');
+      pulse(p, s.act);
+      await sleep(s.act === 'hover' ? 1100 : s.act === 'dbl' ? 760 : 700);
+      prev = p;
+    }
+    await sleep(250);
+  } finally {
+    if (box) box.remove();
+    ghost.classList.remove('on', 'pressed'); ghostLabel.textContent = '';
+    demoBusy = false;
+    const last = steps[steps.length - 1];
+    if (last && last.after && G.token === tk) last.after();
+  }
+}
+showMeBtn.addEventListener('click', () => { if (G.ctx && G.ctx.demo) { coach.say(KIND_TIP[G.ctx.task.kind] + ' Watch the pointer.', 'tip'); playDemo(); } else coach.say('Read the instruction on the card, then give it a try.', 'tip'); });
+
+/* ---------- task: orbs (click, hover, right, double) ---------- */
+function orbSVG(kind) {
+  let extra = '';
+  if (kind === 'hover') extra = '<circle r="42" class="o-dots"/><circle r="42" class="o-ring" pathLength="100"/>';
+  if (kind === 'double') extra = '<circle r="37" class="o-r1"/><circle r="47" class="o-r2"/>';
+  return `<svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" class="o-halo"/><circle r="29" class="o-core"/><path d="M0-21 C3-6 6-3 21 0 C6 3 3 6 0 21 C-3 6 -6 3 -21 0 C-6-3 -3-6 0-21Z" class="o-spark"/>${extra}</svg>`;
+}
+function nearMsg(p, t, sz) {
+  const dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy), parts = [];
+  if (Math.abs(dy) > sz * .3) parts.push(dy < 0 ? 'higher' : 'lower');
+  if (Math.abs(dx) > sz * .3) parts.push(dx < 0 ? 'to the left' : 'to the right');
+  const dir = parts.join(' and ') || 'over';
+  return d < sz * 1.6 ? `Just missed. Move a little ${dir}, then try again.` : `That landed in empty space. The star is ${dir === 'over' ? 'nearby' : dir}.`;
+}
+function orbTask(ctx) {
+  const kind = ctx.task.kind, sz = ctx.size, sc = ctx.scene;
+  const W = sc.clientWidth, H = sc.clientHeight, pad = sz / 2 + 18;
+  const x = pad + RNG() * Math.max(1, W - 2 * pad), y = pad + RNG() * Math.max(1, H - 2 * pad);
+  const o = el('div', 'orb k-' + kind, orbSVG(kind) + (kind === 'right' ? '<span class="badge" aria-hidden="true">•••</span>' : ''));
+  o.setAttribute('role', 'button'); o.setAttribute('aria-label', 'star');
+  o.style.cssText = `width:${sz}px;height:${sz}px;left:${x - sz / 2}px;top:${y - sz / 2}px`;
+  sc.appendChild(o);
+  const P = { click: 'Click the star', hover: 'Rest the pointer on the star', right: 'Right-click the star, then choose ' + tok('Light'), double: 'Double-click the star' };
+  ctx.prompt(P[kind]);
+  const c = () => centerOf(o);
+  const finish = () => { o.classList.add('lit'); ctx.ok(c()); };
+  const rightMsg = 'That was a right-click. This one needs a regular click with the left button.';
+  const leftForRight = isMac ? 'That was a regular click. Click the right side of the mouse, tap with two fingers, or hold Control as you click.' : 'That was a left click. Use the right mouse button for this one.';
+  let menu = null;
+  const closeMenu = () => { if (menu) { menu.remove(); menu = null; } };
+
+  sc.addEventListener('click', e => {
+    if (e.target !== sc) return;
+    if (menu) { closeMenu(); ctx.tip('The menu closed. Right-click the star to open it again.'); return; }
+    if (performance.now() - ctx.t0 < 350) return;
+    const p = localPt(e); ctx.miss(nearMsg(p, c(), sz), null, p);
+  });
+  sc.addEventListener('contextmenu', e => {
+    if (e.target !== sc) return; e.preventDefault();
+    if (menu) { closeMenu(); return; }
+    const p = localPt(e); ctx.miss(kind === 'right' ? 'That right-click landed in empty space. Point at the star first.' : nearMsg(p, c(), sz), null, p);
+  });
+
+  function openMenu(p) {
+    closeMenu();
+    menu = el('div', 'ctxmenu');
+    shuffle(['Light', 'Rename', 'Get Info']).forEach(name => {
+      const b = el('div', 'mitem', `<span>${name}</span>`);
+      b.addEventListener('click', e => {
+        e.stopPropagation();
+        if (name === 'Light') { closeMenu(); finish(); }
+        else ctx.miss(`You chose ${name}. Choose ${tok('Light')} to finish.`, b);
+      });
+      menu.appendChild(b);
+    });
+    menu.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); });
+    menu.addEventListener('click', e => e.stopPropagation());
+    sc.appendChild(menu);
+    const mw = menu.offsetWidth, mh = menu.offsetHeight;
+    menu.style.left = clamp(p.x, 6, W - mw - 6) + 'px'; menu.style.top = clamp(p.y, 6, H - mh - 6) + 'px';
+    sfx.pop();
+    ctx.tip(`The menu is open. Now click ${tok('Light')}.`);
+  }
+
+  o.addEventListener('contextmenu', e => {
+    e.preventDefault(); e.stopPropagation();
+    if (kind === 'right') openMenu(localPt(e));
+    else ctx.miss(rightMsg, o, localPt(e));
+  });
+
+  let pend = null;
+  o.addEventListener('click', e => {
+    if (isMac && e.ctrlKey) return;
+    e.stopPropagation();
+    if (kind === 'click') finish();
+    else if (kind === 'right') { closeMenu(); ctx.miss(leftForRight, o, localPt(e)); }
+    else if (kind === 'hover') ctx.miss('No click needed for this one. Rest the pointer on it until the ring fills.', o, localPt(e));
+    else if (kind === 'double') {
+      if (pend) { clearTimeout(pend); pend = null; finish(); return; }
+      o.classList.add('half');
+      pend = ctx.later(() => { pend = null; o.classList.remove('half'); ctx.miss('That was one click. Click twice, quickly, without moving the mouse.', o); }, ctx.dbl);
+    }
+  });
+
+  if (kind === 'hover') {
+    o.style.setProperty('--hover-ms', '900ms');
+    let timer = null, startedAt = 0;
+    const start = () => { if (timer || ctx.done) return; startedAt = performance.now(); o.classList.add('filling'); timer = ctx.later(finish, 900); };
+    o.addEventListener('pointerenter', start);
+    o.addEventListener('pointermove', start);
+    o.addEventListener('pointerleave', () => {
+      if (!timer || ctx.done) return;
+      clearTimeout(timer); timer = null; o.classList.remove('filling');
+      if (performance.now() - startedAt > 150) ctx.tip('Almost. Stay on the star until the ring goes all the way around.');
+    });
+  }
+
+  ctx.demo = () => {
+    if (kind === 'right') return [{ el: o, act: 'right' }, { pt: () => { const p = c(); return { x: p.x + 40, y: p.y + 20 }; }, act: 'click', label: 'then choose Light' }];
+    return [{ el: o, act: { click: 'click', hover: 'hover', double: 'dbl' }[kind] }];
+  };
+}
+
+/* ---------- desk helpers ---------- */
+function makeDesk(ctx, menubar) {
+  const d = el('div', 'desk' + (menubar ? ' has-bar' : ''));
+  if (menubar) d.appendChild(el('div', 'menubar', '<svg class="mlogo" viewBox="-50 -50 100 100" aria-hidden="true"><path d="M0-44 C6-12 12-6 44 0 C12 6 6 12 0 44 C-6 12 -12 6 -44 0 C-12-6 -6-12 0-44Z" fill="currentColor"/></svg>'));
+  d.addEventListener('contextmenu', e => e.preventDefault());
+  ctx.scene.appendChild(d);
+  return d;
+}
+
+/* ---------- task: select and open ---------- */
+function openTask(ctx) {
+  const desk = makeDesk(ctx);
+  const set = shuffle(FILES.slice()).slice(0, 6);
+  const grid = el('div', 'icongrid'); desk.appendChild(grid);
+  const icons = set.map(f => { const ic = makeIcon(f.n, f.t); grid.appendChild(ic); return ic; });
+  const mode = ctx.task.review ? 'open' : (ctx.task.i < 2 ? ['select', 'open'][ctx.task.i] : pick(['select', 'open', 'open']));
+  const k0 = Math.floor(RNG() * icons.length), target = icons[k0], tname = set[k0].n;
+  ctx.prompt(mode === 'select' ? `Click once to select ${tok(tname)}` : `Double-click to open ${tok(tname)}`);
+  let pend = null, pendIc = null, missedIc = null;
+  const select = ic => icons.forEach(i => i.classList.toggle('sel', i === ic));
+
+  function openIt(ic, k) {
+    const w = el('div', 'popwin', `<div class="tbar"><span class="wtitle">${set[k].n}</span></div><div class="popbody">${iconSVG(set[k].t)}<span>Opened</span></div>`);
+    desk.appendChild(w);
+    setTimeout(() => w.remove(), 900);
+    if (mode === 'open') {
+      if (ic === target) ctx.ok(centerOf(ic));
+      else ctx.miss(`That opened ${set[k].n}. Look for ${tok(tname)}.`, ic, null, { count: missedIc !== ic });
+    } else if (ic !== target) ctx.tip(`A double-click opens things. Here you only need one click on ${tok(tname)}.`);
+  }
+  icons.forEach((ic, k) => {
+    ic.addEventListener('click', e => {
+      e.stopPropagation(); if (isMac && e.ctrlKey) return;
+      if (pendIc === ic) { clearTimeout(pend); pend = null; pendIc = null; openIt(ic, k); return; }
+      clearTimeout(pend); select(ic); pendIc = ic; missedIc = null;
+      if (mode === 'select') {
+        if (ic === target) ctx.ok(centerOf(ic));
+        else { ctx.miss(`That selected ${set[k].n}. Find ${tok(tname)}.`, ic); missedIc = ic; }
+      } else if (ic !== target) { ctx.miss(`That’s ${set[k].n}. Look for ${tok(tname)}.`, ic); missedIc = ic; }
+      pend = ctx.later(() => { pendIc = null; if (mode === 'open' && ic === target) ctx.tip(`That selected ${tok(tname)}. To open it, click twice, quickly.`); }, ctx.dbl);
+    });
+    ic.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); ctx.tip('That was a right-click. Use the left button here.'); });
+  });
+  desk.addEventListener('click', e => { if (!e.target.closest('.icon')) select(null); });
+  ctx.demo = () => [{ el: target, act: mode === 'select' ? 'click' : 'dbl' }];
+}
+
+/* ---------- task: windows ---------- */
+function makeWin(def) {
+  const w = el('div', 'win' + (isMac ? '' : ' is-win'));
+  w.innerHTML = `<div class="tbar">${isMac ? '<span class="dots"><i class="close" title="Close"></i><i></i><i></i></span>' : ''}<span class="wtitle">${def.t}</span>${isMac ? '<span style="width:50px"></span>' : '<span class="wctl"><i>–</i><i>□</i><i class="close" title="Close">×</i></span>'}</div><div class="wbody"><div class="wbar" style="background:${def.c}"></div><div class="wline"></div><div class="wline s"></div><div class="wline"></div><div class="wline s"></div></div>`;
+  w.dataset.name = def.t;
+  return w;
+}
+function frontTask(ctx) {
+  const desk = makeDesk(ctx);
+  const W = desk.clientWidth, H = desk.clientHeight;
+  const n = W < 560 ? 3 : (ctx.task.i > 2 ? 4 : 3);
+  const defs = shuffle(WINS.slice()).slice(0, n);
+  const ww = Math.min(440, W * .58), wh = Math.min(300, H * .68);
+  const spots = [[.18, .1], [.48, .55], [.8, .15], [.35, .95]].slice(0, n);
+  shuffle(spots);
+  let zc = 10;
+  const wins = defs.map((d, k) => {
+    const w = makeWin(d);
+    w.style.cssText = `width:${ww}px;height:${wh}px;left:${spots[k][0] * (W - ww)}px;top:${spots[k][1] * (H - wh)}px`;
+    desk.appendChild(w); return w;
+  });
+  const setTop = w => { w.style.zIndex = ++zc; wins.forEach(x => x.classList.toggle('active', x === w)); };
+  shuffle(wins.slice()).forEach(setTop);
+  const top = wins.reduce((a, b) => (+a.style.zIndex > +b.style.zIndex ? a : b));
+  const mode = (!ctx.task.review && ctx.task.i >= 2 && RNG() < .35) ? 'close' : 'front';
+  const target = mode === 'close' ? top : pick(wins.filter(w => w !== top));
+  const tname = target.dataset.name;
+  const closeWhere = isMac ? 'the red dot at its top left' : 'the × at its top right';
+  ctx.prompt(mode === 'close' ? `Close the ${tok(tname)} window` : `Bring ${tok(tname)} to the front`);
+
+  wins.forEach(w => {
+    const name = w.dataset.name;
+    w.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || (isMac && e.ctrlKey)) return;
+      const onClose = e.target.closest('.close');
+      setTop(w);
+      if (mode === 'front') {
+        if (w === target) ctx.ok(localPt(e));
+        else ctx.miss(`That brought ${name} to the front. ${tok(tname)} is one of the windows peeking out behind it.`, w, localPt(e));
+      } else if (!onClose) ctx.tip(`That made ${name} the active window. To close ${tok(tname)}, click ${closeWhere}.`);
+    });
+    w.addEventListener('contextmenu', e => { e.preventDefault(); ctx.tip('That was a right-click. Use the left button.'); });
+    const cb = w.querySelector('.close');
+    cb.addEventListener('click', e => {
+      e.stopPropagation();
+      if (mode !== 'close') return;
+      if (w === target) { w.classList.add('closing'); ctx.ok(centerOf(cb)); }
+      else { ctx.miss(`That closed ${name}. ${tok(tname)} is the one to close.`, null, centerOf(cb)); w.classList.add('closing'); setTimeout(() => w.remove(), 260); }
+    });
+  });
+  ctx.demo = () => mode === 'close' ? [{ el: target.querySelector('.close'), act: 'click' }] : [{ el: target, act: 'click' }];
+}
+
+/* ---------- task: menus ---------- */
+function menuPath(deep) {
+  const tops = Object.keys(MENUS);
+  for (let g = 0; g < 200; g++) {
+    const t = pick(tops), it = pick(MENUS[t]);
+    if (deep && it.sub) return [t, it.n, pick(it.sub)];
+    if (!deep && !it.sub) return [t, it.n];
+  }
+  return ['Edit', 'Copy'];
+}
+function menuTask(ctx) {
+  const desk = makeDesk(ctx, true);
+  const bar = desk.querySelector('.menubar');
+  const bg = makeWin(pick(WINS)); bg.classList.add('active');
+  const W = desk.clientWidth, H = desk.clientHeight;
+  bg.style.cssText = `width:${Math.min(420, W * .6)}px;height:${Math.min(260, (H - 34) * .6)}px;left:${W * .3}px;top:${34 + (H - 34) * .25}px`;
+  desk.appendChild(bg);
+  const deep = ctx.task.review ? RNG() < .5 : (ctx.task.i >= 1 && RNG() < .65);
+  const path = menuPath(deep);
+  ctx.prompt('Choose ' + path.map(tok).join(' <span class="arrow">▸</span> '));
+  let openTop = null, dd = null;
+  const tops = {};
+  function close() { if (dd) dd.remove(); dd = null; if (openTop) openTop.classList.remove('open'); openTop = null; }
+  function findItem(list, name) { return list ? [...list.querySelectorAll(':scope > .mitem')].find(m => m.firstChild.textContent === name) : null; }
+  function choose(chain, m) {
+    m.classList.add('flash');
+    const p = centerOf(m);
+    setTimeout(close, 200);
+    if (chain.join('|') === path.join('|')) ctx.ok(p);
+    else ctx.miss(`You chose ${chain.join(' ▸ ')}. Look for ${path.join(' ▸ ')}.`, null, p);
+  }
+  function openSub(m, sub, chain) {
+    const s = buildList(sub, chain); s.classList.add('sub'); m.appendChild(s); sfx.pop();
+    const dr = desk.getBoundingClientRect(), sr = s.getBoundingClientRect();
+    if (sr.right > dr.right - 4) s.classList.add('flip');
+  }
+  function buildList(items, chain) {
+    const d = el('div', 'dropdown');
+    items.forEach(it => {
+      const name = typeof it === 'string' ? it : it.n, sub = typeof it === 'string' ? null : it.sub;
+      const m = el('div', 'mitem', `<span>${name}</span>${sub ? '<span class="chev">▸</span>' : ''}`);
+      d.appendChild(m);
+      m.addEventListener('pointerenter', () => {
+        d.querySelectorAll(':scope > .mitem').forEach(x => { if (x !== m) { x.classList.remove('hot'); const s = x.querySelector('.dropdown'); if (s) s.remove(); } });
+        m.classList.add('hot');
+        if (sub && !m.querySelector('.dropdown')) openSub(m, sub, chain.concat(name));
+      });
+      m.addEventListener('click', e => {
+        e.stopPropagation();
+        if (sub) { if (!m.querySelector('.dropdown')) openSub(m, sub, chain.concat(name)); return; }
+        choose(chain.concat(name), m);
+      });
+    });
+    d.addEventListener('pointerdown', e => e.stopPropagation());
+    d.addEventListener('click', e => e.stopPropagation());
+    return d;
+  }
+  function open(b) { close(); openTop = b; b.classList.add('open'); dd = buildList(MENUS[b.dataset.name], [b.dataset.name]); b.appendChild(dd); sfx.pop(); }
+  Object.keys(MENUS).forEach(name => {
+    const b = el('div', 'mtop', name); b.dataset.name = name; bar.appendChild(b); tops[name] = b;
+    b.addEventListener('click', e => { e.stopPropagation(); if (openTop === b) close(); else open(b); });
+    b.addEventListener('pointerenter', () => { if (openTop && openTop !== b) open(b); });
+  });
+  desk.addEventListener('click', e => { if (e.target.closest('.menubar')) return; if (openTop) { close(); ctx.tip('Clicking elsewhere closes a menu. Click ' + tok(path[0]) + ' to open it again.'); } });
+  ctx.demo = () => {
+    const steps = [{ prep: close, el: tops[path[0]], act: 'click', label: 'click ' + path[0] }];
+    steps.push({ prep: () => { if (openTop !== tops[path[0]]) open(tops[path[0]]); }, elFn: () => findItem(dd, path[1]), act: path.length > 2 ? 'hover' : 'click', label: (path.length > 2 ? 'rest on ' : 'click ') + path[1] });
+    if (path.length > 2) steps.push({ prep: () => { const m = findItem(dd, path[1]); if (m && !m.querySelector('.dropdown')) m.dispatchEvent(new Event('pointerenter')); }, elFn: () => { const m = findItem(dd, path[1]); return m ? findItem(m.querySelector('.dropdown'), path[2]) : null; }, act: 'click', label: 'click ' + path[2] });
+    steps[steps.length - 1].after = close;
+    return steps;
+  };
+}
+
+/* ---------- task: drag and drop ---------- */
+function dragTask(ctx) {
+  const desk = makeDesk(ctx);
+  const W = desk.clientWidth, H = desk.clientHeight;
+  const f = pick(DRAG_FILES);
+  const binNames = shuffle(['Photos', 'Music', 'Documents']);
+  const bins = binNames.map((n, k) => {
+    const b = el('div', 'bin', FOLDER_SVG + `<span class="lbl">${n}</span>`); b.dataset.name = n;
+    desk.appendChild(b);
+    const fr = [.2, .5, .8][k];
+    b.style.left = (fr * W - 59) + 'px'; b.style.top = (H - 118) + 'px';
+    return b;
+  });
+  const targetBin = bins.find(b => b.dataset.name === f.bin);
+  const file = makeIcon(f.n, f.t, 'drag-file');
+  file.style.left = (40 + RNG() * Math.max(10, W - 170)) + 'px';
+  file.style.top = (20 + RNG() * Math.max(10, H * .42 - 90)) + 'px';
+  desk.appendChild(file);
+  ctx.prompt(`Drag ${tok(f.n)} into the ${tok(f.bin)} folder`);
+  let drag = null;
+  const binAt = e => bins.find(b => { const r = b.getBoundingClientRect(); return e.clientX > r.left - 8 && e.clientX < r.right + 8 && e.clientY > r.top - 8 && e.clientY < r.bottom + 8; });
+  const springBack = () => { file.classList.add('springback'); file.style.transform = ''; setTimeout(() => file.classList.remove('springback'), 400); };
+  file.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || ctx.done) return;
+    e.preventDefault();
+    try { file.setPointerCapture(e.pointerId); } catch (_) {}
+    const r = file.getBoundingClientRect();
+    drag = { x: e.clientX, y: e.clientY, moved: false, ocx: r.left + r.width / 2, ocy: r.top + r.height / 2 };
+    file.classList.add('held', 'sel'); file.classList.remove('springback');
+  });
+  file.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) > 5) { drag.moved = true; file.classList.add('dragging'); }
+    if (drag.moved) { file.style.transform = `translate(${dx}px,${dy}px)`; const b = binAt(e); bins.forEach(x => x.classList.toggle('over', x === b)); }
+  });
+  const end = e => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    file.classList.remove('held', 'dragging');
+    bins.forEach(x => x.classList.remove('over'));
+    if (e.type === 'pointercancel') { springBack(); return; }
+    if (!d.moved) { ctx.tip('Press and keep holding the button, then move the mouse. Let go over the folder.'); return; }
+    const b = binAt(e);
+    if (b === targetBin) {
+      const br = b.getBoundingClientRect();
+      file.classList.add('into');
+      file.style.transform = `translate(${br.left + br.width / 2 - d.ocx}px,${br.top + br.height / 2 - 10 - d.ocy}px) scale(.2)`;
+      b.classList.add('gulp');
+      ctx.ok(centerOf(b));
+    } else {
+      springBack();
+      if (b) ctx.miss(`That’s the ${b.dataset.name} folder. ${f.n} goes in ${tok(f.bin)}.`, b, localPt(e));
+      else ctx.miss('You let go before reaching the folder. Keep holding until the folder lights up, then let go.', file, localPt(e));
+    }
+  };
+  file.addEventListener('pointerup', end);
+  file.addEventListener('pointercancel', end);
+  file.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); ctx.tip('That was a right-click. Hold the left button to drag.'); });
+  ctx.demo = () => [{ el: file, act: 'press' }, { el: targetBin, act: 'drag', label: 'keep holding, move' }, { el: targetBin, act: 'release' }];
+}
+
+/* ---------- task: drag to select ---------- */
+function marqueeTask(ctx) {
+  const desk = makeDesk(ctx);
+  const W = desk.clientWidth, H = desk.clientHeight;
+  const cw = 108, ch = 104;
+  const cols = clamp(Math.floor((W - 30) / cw), 3, 7), rows = clamp(Math.floor((H - 30) / ch), 2, 4);
+  const ox = (W - cols * cw) / 2, oy = (H - rows * ch) / 2;
+  const types = ['jpg', 'jpg', 'jpg', 'pdf', 'docx', 'txt', 'mp3'];
+  const icons = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const t = pick(types);
+    const ic = makeIcon('Photo ' + String(icons.length + 1).padStart(2, '0'), t, 'abs-icon');
+    ic.dataset.r = r; ic.dataset.c = c;
+    ic.style.left = (ox + c * cw + (cw - 88) / 2) + 'px'; ic.style.top = (oy + r * ch + 6) + 'px';
+    desk.appendChild(ic); icons.push(ic);
+  }
+  const sizes = [[2, 1], [2, 2], [1, 3], [3, 2], [2, 2]];
+  let [bw, bh] = ctx.task.review ? pick(sizes) : sizes[Math.min(ctx.task.i, sizes.length - 1)];
+  bw = Math.min(bw, cols - 1); bh = Math.min(bh, rows);
+  const c0 = Math.floor(RNG() * (cols - bw + 1)), r0 = Math.floor(RNG() * (rows - bh + 1));
+  const targets = icons.filter(ic => +ic.dataset.c >= c0 && +ic.dataset.c < c0 + bw && +ic.dataset.r >= r0 && +ic.dataset.r < r0 + bh);
+  targets.forEach(t => t.classList.add('goal'));
+  ctx.prompt(`Drag a box around the ${targets.length} glowing files`);
+  let mq = null, box = null;
+  const setSel = s => icons.forEach(ic => ic.classList.toggle('sel', s.has(ic)));
+  function update(e) {
+    const dr = desk.getBoundingClientRect();
+    const x1 = clamp(e.clientX - dr.left, 0, W), y1 = clamp(e.clientY - dr.top, 0, H);
+    const l = Math.min(mq.x0, x1), t = Math.min(mq.y0, y1), w = Math.abs(x1 - mq.x0), h = Math.abs(y1 - mq.y0);
+    Object.assign(box.style, { left: l + 'px', top: t + 'px', width: w + 'px', height: h + 'px' });
+    mq.w = w; mq.h = h;
+    const br = box.getBoundingClientRect(), s = new Set();
+    icons.forEach(ic => { const r = ic.getBoundingClientRect(); if (r.left < br.right && r.right > br.left && r.top < br.bottom && r.bottom > br.top) s.add(ic); });
+    mq.sel = s; setSel(s);
+  }
+  desk.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || ctx.done) return;
+    const ic = e.target.closest('.icon');
+    if (ic) { setSel(new Set([ic])); ctx.tip('That selected one file. Start the box in the empty space just outside the glowing files.'); return; }
+    e.preventDefault();
+    try { desk.setPointerCapture(e.pointerId); } catch (_) {}
+    const dr = desk.getBoundingClientRect();
+    mq = { x0: e.clientX - dr.left, y0: e.clientY - dr.top, w: 0, h: 0, sel: new Set() };
+    box = el('div', 'marquee'); desk.appendChild(box); update(e);
+  });
+  desk.addEventListener('pointermove', e => { if (mq) update(e); });
+  const up = e => {
+    if (!mq) return;
+    const m = mq; mq = null; box.remove(); box = null;
+    if (m.w < 6 && m.h < 6) { setSel(new Set()); return; }
+    const sel = m.sel, extra = [...sel].filter(x => !targets.includes(x)).length, missing = targets.filter(x => !sel.has(x)).length;
+    const p = localPt(e);
+    if (!extra && !missing) { ctx.ok(centerOf(targets[Math.floor(targets.length / 2)])); return; }
+    let msg;
+    if (sel.size === 0) msg = 'Your box didn’t touch any files. Drag it across the glowing ones.';
+    else if (missing && !extra) msg = `The box missed ${missing} of the glowing files. Drag a little farther next time.`;
+    else if (extra && !missing) msg = `The box caught ${extra} extra file${extra === 1 ? '' : 's'}. Start closer to the glowing ones.`;
+    else msg = 'The box is off target. Start in the gap at one corner of the glowing group and drag to the opposite corner.';
+    ctx.miss(msg, null, p);
+  };
+  desk.addEventListener('pointerup', up);
+  desk.addEventListener('pointercancel', up);
+  ctx.demo = () => {
+    const s = sceneRect();
+    let L = Infinity, T = Infinity, R = -Infinity, B = -Infinity;
+    targets.forEach(t => { const r = t.getBoundingClientRect(); L = Math.min(L, r.left); T = Math.min(T, r.top); R = Math.max(R, r.right); B = Math.max(B, r.bottom); });
+    const a = { x: L - s.left - 9, y: T - s.top - 6 }, b = { x: R - s.left + 9, y: B - s.top + 6 };
+    return [{ pt: () => a, act: 'press', label: 'press in empty space' }, { pt: () => b, act: 'drag', box: true, label: 'drag across' }, { pt: () => b, act: 'release' }];
+  };
+}
+
+/* ---------- task: shift-click range ---------- */
+function rangeTask(ctx) {
+  const desk = makeDesk(ctx);
+  const H = desk.clientHeight;
+  const nRows = clamp(Math.floor((H - 90) / 34), 5, 9);
+  const st = Math.floor(RNG() * (12 - nRows + 1));
+  const names = MONTHS.slice(st, st + nRows).map(m => m + '.pdf');
+  const len = clamp(3 + Math.floor(RNG() * 3), 3, nRows - 1);
+  const s = Math.floor(RNG() * (nRows - len + 1)), e2 = s + len - 1;
+  const lw = el('div', 'listwin', '<div class="lhead"><span>Name</span><span>Kind</span><span>Size</span></div>');
+  const rows = names.map((n, k) => { const r = el('div', 'lrow', `<span class="nm">${fileSVG('pdf')}${n}</span><span class="k">PDF</span><span class="k">${120 + ((k * 37 + st * 11) % 300)} KB</span>`); lw.appendChild(r); return r; });
+  desk.appendChild(lw);
+  ctx.prompt(`Select ${tok(names[s])} through ${tok(names[e2])}`);
+  let sel = new Set(), anchor = null;
+  const render = () => rows.forEach((r, k) => r.classList.toggle('sel', sel.has(k)));
+  const eq = () => sel.size === len && [...sel].every(k => k >= s && k <= e2);
+  rows.forEach((row, k) => {
+    row.addEventListener('mousedown', ev => { if (ev.shiftKey) ev.preventDefault(); });
+    row.addEventListener('click', ev => {
+      ev.stopPropagation();
+      if (isMac && ev.ctrlKey) return;
+      if (ev.shiftKey && anchor !== null) {
+        const a = Math.min(anchor, k), b = Math.max(anchor, k);
+        sel = new Set(); for (let i = a; i <= b; i++) sel.add(i); render();
+        if (eq()) return ctx.ok(centerOf(row));
+        return ctx.miss(`That selected ${names[a]} through ${names[b]}. Click ${tok(names[s])} first, then Shift-click ${tok(names[e2])}.`, row);
+      }
+      if (modDown(ev)) {
+        sel.has(k) ? sel.delete(k) : sel.add(k); anchor = k; render();
+        if (eq()) { ctx.ok(centerOf(row)); return; }
+        if (sel.has(k) && (k < s || k > e2)) ctx.miss(`${names[k]} isn’t in the range. ${MOD}-click it again to remove it.`, row);
+        return;
+      }
+      sel = new Set([k]); anchor = k; render();
+      if (k === s || k === e2) ctx.tip(`Good start. Now hold Shift and click ${tok(k === s ? names[e2] : names[s])}.`);
+      else ctx.miss(`Start at one end of the range: click ${tok(names[s])} first.`, row);
+    });
+    row.addEventListener('contextmenu', ev => { ev.preventDefault(); ev.stopPropagation(); ctx.tip('That was a right-click. Use the left button.'); });
+  });
+  desk.addEventListener('click', () => { if (sel.size) { sel = new Set(); anchor = null; render(); } });
+  ctx.demo = () => [{ el: rows[s], act: 'click' }, { el: rows[e2], act: 'shift' }];
+}
+
+/* ---------- task: mod-click add/remove ---------- */
+function addTask(ctx) {
+  const desk = makeDesk(ctx);
+  const W = desk.clientWidth, H = desk.clientHeight;
+  const fit = clamp(Math.floor((W - 40) / 106) * Math.floor((H - 40) / 100), 6, 10);
+  const names = shuffle(FRUITS.slice()).slice(0, fit).map(n => n + '.jpg');
+  const grid = el('div', 'icongrid'); desk.appendChild(grid);
+  const icons = names.map(n => { const ic = makeIcon(n, 'jpg'); grid.appendChild(ic); return ic; });
+  const mode = (ctx.task.review || ctx.task.i < 2) ? 'add' : pick(['add', 'remove']);
+  const idx = shuffle(names.map((_, i) => i));
+  let pre = new Set(), tset;
+  if (mode === 'add') { tset = new Set(idx.slice(0, 3)); }
+  else { pre = new Set(idx.slice(0, 4)); const drop = idx[0]; tset = new Set(idx.slice(1, 4)); ctx.dropName = names[drop]; }
+  let sel = new Set(pre);
+  const render = () => icons.forEach((ic, k) => ic.classList.toggle('sel', sel.has(k)));
+  render();
+  const tnames = [...tset].sort((a, b) => a - b).map(k => names[k]);
+  ctx.prompt(mode === 'add' ? `Select ${listAnd(tnames.map(tok))}` : `Remove ${tok(ctx.dropName)} from the selection`);
+  const eq = () => sel.size === tset.size && [...sel].every(k => tset.has(k));
+  const restore = () => ctx.later(() => { sel = new Set(pre); render(); ctx.tip(`Selection restored. Hold ${MOD} and click ${tok(ctx.dropName)}.`); }, 900);
+  icons.forEach((ic, k) => {
+    ic.addEventListener('click', e => {
+      e.stopPropagation();
+      if (isMac && e.ctrlKey) return;
+      if (modDown(e)) {
+        const was = sel.has(k);
+        was ? sel.delete(k) : sel.add(k); render();
+        if (eq()) { ctx.ok(centerOf(ic)); return; }
+        if (!was && !tset.has(k)) ctx.miss(`${names[k]} was added. ${MOD}-click it again to remove it.`, ic);
+        else if (was && tset.has(k)) ctx.miss(`That removed ${names[k]}. ${MOD}-click it again to put it back.`, ic);
+        return;
+      }
+      const prev = new Set(sel);
+      sel = new Set([k]); render();
+      if (mode === 'remove') { ctx.miss(`A plain click replaced the whole selection. Hold ${MOD} and click ${tok(ctx.dropName)} to remove just that one.`, ic); restore(); return; }
+      if (!tset.has(k)) ctx.miss(`That’s ${names[k]}. Pick ${listAnd(tnames)}.`, ic);
+      else if (prev.size > 0 && !(prev.size === 1 && prev.has(k))) ctx.miss(`A plain click starts the selection over. Hold ${MOD} while you click to add ${names[k]}.`, ic);
+      else ctx.tip(`Good. Now hold ${MOD} and click the others.`);
+    });
+    ic.addEventListener('contextmenu', e => {
+      e.preventDefault(); e.stopPropagation();
+      ctx.tip(isMac && e.ctrlKey ? 'On a Mac, hold ⌘ Command for this, not Control. Control-click is a right-click.' : 'That was a right-click. Use the left button.');
+    });
+  });
+  desk.addEventListener('click', e => {
+    if (e.target.closest('.icon') || !sel.size) return;
+    sel = new Set(); render();
+    if (mode === 'remove') { ctx.miss('Clicking empty space clears the whole selection.', null, localPt(e)); restore(); }
+    else ctx.tip('Clicking empty space clears the selection.');
+  });
+  ctx.demo = () => {
+    const fix = icons.filter((_, k) => sel.has(k) !== tset.has(k));
+    if (sel.size === 0) return fix.map((ic, i) => ({ el: ic, act: i === 0 ? 'click' : 'mod' }));
+    return fix.map(ic => ({ el: ic, act: 'mod' }));
+  };
+}
+
+const GEN = { click: orbTask, hover: orbTask, right: orbTask, double: orbTask, open: openTask, front: frontTask, menu: menuTask, drag: dragTask, marquee: marqueeTask, range: rangeTask, add: addTask };
+
+/* ---------- typed prompt ---------- */
+let typeTimer = null, finishTyping = null;
+function typeText(target) {
+  clearTimeout(typeTimer);
+  if (finishTyping) finishTyping();
+  if (!target) return;
+  const nodes = [];
+  const walk = n => [...n.childNodes].forEach(c => { if (c.nodeType === 3) { if (c.textContent.length) nodes.push([c, c.textContent]); c.textContent = ''; } else walk(c); });
+  walk(target);
+  const hidden = new Set();
+  nodes.forEach(([n]) => { if (n.parentNode !== target) { n.parentNode.style.display = 'none'; hidden.add(n.parentNode); } });
+  const caret = el('span', 'caret'); target.appendChild(caret);
+  let ni = 0, ci = 0, done = false;
+  const finish = () => { if (done) return; done = true; finishTyping = null; clearTimeout(typeTimer); nodes.forEach(([n, t]) => { n.textContent = t; }); hidden.forEach(p => { p.style.display = ''; }); caret.remove(); };
+  finishTyping = finish;
+  if (reduced) return finish();
+  const step = () => {
+    if (done || !target.isConnected) return;
+    if (ni >= nodes.length) return finish();
+    const [n, t] = nodes[ni];
+    if (ci === 0 && n.parentNode !== target) n.parentNode.style.display = '';
+    ci++; n.textContent = t.slice(0, ci); n.parentNode.insertBefore(caret, n.nextSibling);
+    if (ci >= t.length) { ni++; ci = 0; }
+    typeTimer = setTimeout(step, 12 + Math.random() * 10);
+  };
+  typeTimer = setTimeout(step, 60);
+}
+
+/* ---------- flow ---------- */
+function show(screen) { mapEl.hidden = screen !== 'map'; playEl.hidden = screen !== 'play'; }
+function stopTask() { G.token++; clearTimeout(G.advTimer); if (G.ctx) G.ctx.timers.forEach(clearTimeout); }
+
+function start(mode, li) {
+  stopTask();
+  RNG = Math.random;
+  Object.assign(G, { mode, li, idx: -1, slips: 0, combo: 0, bestCombo: 0, score: 0, ctx: null, lastStars: 3 });
+  G.queue = mode === 'daily' ? buildDaily() : buildQueue(li);
+  show('play');
+  ltitle.textContent = mode === 'daily' ? 'Daily mix' : `Skill ${li + 1}: ${LEVELS[li].name}`;
+  $('#lname').textContent = mode === 'daily' ? 'Daily mix' : LEVELS[li].name;
+  $('#lrole').textContent = mode === 'daily' ? 'A fresh round of review' : `Skill ${li + 1} of ${LEVELS.length}`;
+  $('#parline').hidden = mode === 'daily';
+  sceneEl.replaceChildren(); fx.replaceChildren();
+  promptEl.textContent = ''; tagEl.hidden = true;
+  renderPips(); updateHUD();
+  coach.say('Read the card, then press Start.', 'tip', mode === 'daily' ? 'left' : KIND_BTN[LEVELS[li].kind || 'click']);
+  showIntro();
+}
+function showIntro() {
+  let html;
+  if (G.mode === 'daily') {
+    html = `<div class="intro-head">${mouseGlyph('left')}<div><p class="pstep">${dayStr()}</p><h2>Daily mix</h2></div></div>
+      <p>Fifteen quick tasks drawn from every skill you’ve finished. Everyone gets the same mix today, and a new one tomorrow.</p>
+      <div class="how">Quick answers and long streaks score the most. Slips reset your streak.</div>`;
+  } else {
+    const L = LEVELS[G.li], [a, b] = thresholds();
+    const revKinds = [...new Set(G.queue.filter(t => t.review).map(t => KIND_NAME[t.kind]))];
+    html = `<div class="intro-head">${mouseGlyph(KIND_BTN[L.kind || 'click'])}<div><p class="pstep">Skill ${G.li + 1} of ${LEVELS.length}</p><h2>${L.name}</h2></div></div>
+      <p>${L.blurb}</p>
+      <div class="how">${L.how}</div>
+      ${revKinds.length ? `<p class="pnote">Mixed in along the way: a quick review of ${listAnd(revKinds)}.</p>` : ''}
+      <div class="criteria"><span><b>★★★</b> ${a === 1 ? '0 or 1 slip' : '0 to ' + a + ' slips'}</span><span><b>★★</b> up to ${b} slips</span><span><b>★</b> finish</span></div>`;
+  }
+  card.innerHTML = html + `<div class="card-actions"><button class="btn primary" id="startBtn">Start</button><button class="btn" id="introMap">Back to menu</button></div>`;
+  overlay.hidden = false;
+  $('#startBtn').addEventListener('click', () => { overlay.hidden = true; G.t0 = performance.now(); next(); });
+  $('#introMap').addEventListener('click', toMap);
+  setTimeout(() => { const b = $('#startBtn'); if (b) b.focus(); }, 50);
+}
+function next() {
+  clearTimeout(G.advTimer);
+  if (G.ctx) G.ctx.timers.forEach(clearTimeout);
+  G.idx++;
+  renderPips();
+  if (G.idx >= G.queue.length) return finish();
+  runTask();
+}
+function runTask() {
+  const task = G.queue[G.idx];
+  sceneEl.replaceChildren(); fx.replaceChildren();
+  const root = el('div', 'root'); sceneEl.appendChild(root);
+  const ctx = makeCtx(task, root); G.ctx = ctx;
+  tagEl.hidden = !task.review;
+  if (task.review) tagEl.textContent = 'Review: ' + KIND_NAME[task.kind];
+  showMeBtn.classList.remove('nudge');
+  const r = sceneRect(); ghost.style.transitionDuration = '0ms'; ghost.style.transform = `translate(${r.width / 2}px,${r.height / 2}px)`;
+  GEN[task.kind](ctx);
+  coach.say((task.review ? 'Review. ' : '') + KIND_TIP[task.kind], 'tip', KIND_BTN[task.kind]);
+}
+function updateHUD() {
+  scoreEl.textContent = fmt(G.score);
+  comboEl.textContent = G.combo >= 2 ? '×' + G.combo + ' streak' : '';
+  comboEl.classList.toggle('on', G.combo >= 2);
+  if (G.mode !== 'daily') {
+    const st = starsFor(G.slips);
+    $('#slipsN').textContent = G.slips;
+    [...meterEl.children].forEach((s, i) => {
+      s.classList.toggle('on', i < st);
+      if (i === st && G.lastStars > st) { s.classList.remove('lost'); void s.offsetWidth; s.classList.add('lost'); }
+    });
+    if (G.lastStars > st && G.ctx) setTimeout(() => { if (G.ctx && !G.ctx.done) coachText.innerHTML += ` <span style="opacity:.75">(Now on track for ${st} star${st === 1 ? '' : 's'}.)</span>`; }, 10);
+    G.lastStars = st;
+  }
+}
+function renderPips() {
+  pipsEl.replaceChildren();
+  G.queue.forEach((t, i) => {
+    const p = el('span', 'pip' + (t.review ? ' review' : '') + (t.result ? ' done' : '') + (t.result === 'slip' ? ' slip' : '') + (i === G.idx ? ' cur' : ''));
+    pipsEl.appendChild(p);
+  });
+}
+function finish() {
+  stopTask();
+  const secs = Math.round((performance.now() - G.t0) / 1000);
+  sceneEl.replaceChildren(); promptEl.textContent = ''; tagEl.hidden = true;
+  coach.say('Round complete.', 'good');
+  if (G.mode === 'daily') {
+    const ds = dayStr(), d = data.daily;
+    if (d.last !== ds) d.streak = d.last === yesterday() ? d.streak + 1 : 1;
+    d.last = ds;
+    let newBest = false;
+    if (d.date !== ds) { d.date = ds; d.best = G.score; newBest = true; } else if (G.score > d.best) { d.best = G.score; newBest = true; }
+    save();
+    card.innerHTML = `<p class="kicker">Daily mix, ${ds}</p><h2>${fmt(G.score)} points</h2>
+      <p>${G.slips === 0 ? 'Not a single slip.' : `${G.slips} slip${G.slips === 1 ? '' : 's'} along the way.`} Come back tomorrow for a new mix and keep your streak going.</p>
+      <dl class="res-stats"><div><dt>Today’s best</dt><dd>${fmt(d.best)}${newBest ? '<span class="newbest">New best</span>' : ''}</dd></div><div><dt>Streak</dt><dd>${d.streak} day${d.streak === 1 ? '' : 's'}</dd></div><div><dt>Longest run</dt><dd>${G.bestCombo}</dd></div><div><dt>Time</dt><dd>${secs}s</dd></div></dl>
+      <div class="card-actions"><button class="btn primary" id="rAgain">Replay</button><button class="btn" id="rMap">Menu</button></div>`;
+    overlay.hidden = false;
+    $('#rAgain').addEventListener('click', () => start('daily', 0));
+    $('#rMap').addEventListener('click', toMap);
+    sfx.star(0); setTimeout(() => sfx.star(2), 180);
+    return;
+  }
+  const L = LEVELS[G.li], stars = starsFor(G.slips), prev = data.progress[L.id];
+  const first = !prev, newBest = !prev || G.score > prev.best;
+  data.progress[L.id] = { stars: Math.max(stars, prev ? prev.stars : 0), best: Math.max(G.score, prev ? prev.best : 0), plays: (prev ? prev.plays : 0) + 1 };
+  save();
+  const [a] = thresholds();
+  const msg = stars === 3 ? 'Clean run. That skill is yours.'
+    : stars === 2 ? `Nicely done. Finish with ${a === 1 ? '1 slip' : a + ' slips'} or fewer for the third star.`
+    : 'You got through it, and that counts. Each replay gets smoother.';
+  const nextL = LEVELS[G.li + 1];
+  const isFinal = L.id === 'final';
+  const head = isFinal ? (first ? 'The whole sky is lit.' : 'Desk tidied.') : (first ? `${L.name}: a new star in the sky` : `${L.name} complete`);
+  card.innerHTML = `<p class="kicker">Skill ${G.li + 1} complete</p><div class="res-stars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}" style="animation-delay:${.15 + i * .22}s">★</span>`).join('')}</div>
+    <h2>${head}</h2><p>${msg}</p>
+    <dl class="res-stats"><div><dt>Score</dt><dd>${fmt(G.score)}${newBest && !first ? '<span class="newbest">New best</span>' : ''}</dd></div><div><dt>Slips</dt><dd>${G.slips}</dd></div><div><dt>Longest run</dt><dd>${G.bestCombo}</dd></div><div><dt>Time</dt><dd>${secs}s</dd></div></dl>
+    ${nextL ? `<div class="res-next">Up next: <b>${nextL.name}</b>. ${nextL.blurb}</div>` : '<div class="res-next">Every star is lit. The daily mix is waiting whenever you want a quick round.</div>'}
+    <div class="card-actions">${nextL ? `<button class="btn primary" id="rNext">Next: ${nextL.name}</button>` : '<button class="btn primary" id="rDaily">Next: Daily mix</button>'}<button class="btn" id="rAgain">Replay</button><button class="btn" id="rMap">Menu</button></div>`;
+  overlay.hidden = false;
+  for (let i = 0; i < stars; i++) setTimeout(() => sfx.star(i), 250 + i * 220);
+  const nb = $('#rNext'); if (nb) nb.addEventListener('click', () => start('level', G.li + 1));
+  const db = $('#rDaily'); if (db) db.addEventListener('click', () => start('daily', 0));
+  $('#rAgain').addEventListener('click', () => start('level', G.li));
+  $('#rMap').addEventListener('click', () => { mapSel = nextL ? G.li + 1 : G.li; toMap(); });
+  setTimeout(() => { const b = $('#rNext') || $('#rDaily'); if (b) b.focus(); }, 60);
+}
+function toMap() { stopTask(); overlay.hidden = true; show('map'); renderMap(); }
+$('#backBtn').addEventListener('click', toMap);
+
+/* ---------- map ---------- */
+const NODES = [[52, 5], [50, 15], [37, 19], [30, 32], [31, 46], [39, 57], [50, 61], [61, 57], [69, 46], [70, 32], [63, 19], [50, 31]];
+const EDGES = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 1], [1, 11]];
+let mapSel = null;
+function labelPos(i) {
+  const [x, y] = NODES[i];
+  if (i <= 1) return { x: 4.5, y: 1.1, a: 'start' };
+  if (i === 11) return { x: 0, y: 6.8, a: 'middle' };
+  const dx = x - 50, dy = y - 38, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+  return { x: ux * 6, y: uy * 6 + 1.1, a: ux > .35 ? 'start' : ux < -.35 ? 'end' : 'middle' };
+}
+function nextIndex() { for (let i = 0; i < LEVELS.length; i++) if (isUnlocked(i) && !data.progress[LEVELS[i].id]) return i; return -1; }
+function renderMap() {
+  const total = LEVELS.reduce((a, l) => a + ((data.progress[l.id] || {}).stars || 0), 0);
+  totalEl.innerHTML = `<span class="tstar">★</span> ${total} of ${LEVELS.length * 3}`;
+  const nx = nextIndex();
+  if (mapSel == null || !isUnlocked(mapSel)) mapSel = nx >= 0 ? nx : LEVELS.length - 1;
+  const done = i => !!data.progress[LEVELS[i].id];
+  let lines = '', nodes = '';
+  EDGES.forEach(([a, b]) => { const [x1, y1] = NODES[a], [x2, y2] = NODES[b]; lines += `<line class="cline${done(a) && done(b) ? ' lit' : ''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; });
+  LEVELS.forEach((L, i) => {
+    const [x, y] = NODES[i], st = (data.progress[L.id] || {}).stars || 0, un = isUnlocked(i), lp = labelPos(i);
+    const cls = ['node', done(i) ? 'done' : '', un ? 'open' : 'locked', i === nx ? 'next' : '', i === mapSel ? 'sel' : ''].join(' ');
+    nodes += `<g class="${cls}" data-i="${i}" transform="translate(${x} ${y})" tabindex="${un ? 0 : -1}" role="button" aria-label="${L.name}${un ? (done(i) ? ', ' + st + ' stars' : '') : ', locked'}">
+      <circle class="hit" r="5.5"/><circle class="halo" r="4.6"/><circle class="ring" r="3"/><circle class="core" r="${i === 11 ? 2.4 : 2}"/>
+      <text class="nlab" x="${lp.x}" y="${lp.y}" text-anchor="${lp.a}">${L.name}</text>
+      ${done(i) ? `<text class="nst" x="${lp.x}" y="${lp.y + 3}" text-anchor="${lp.a}">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</text>` : ''}</g>`;
+  });
+  sky.innerHTML = `<svg viewBox="-8 -6 116 82" preserveAspectRatio="xMidYMid meet" aria-label="Skill constellation">${lines}${nodes}</svg>`;
+  sky.querySelectorAll('.node').forEach(g => {
+    const i = +g.dataset.i;
+    g.addEventListener('click', () => selectNode(i));
+    g.addEventListener('dblclick', () => { if (isUnlocked(i)) start('level', i); });
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (mapSel === i && isUnlocked(i)) start('level', i); else selectNode(i); } });
+  });
+  renderPanel();
+}
+function selectNode(i) {
+  mapSel = i;
+  sky.querySelectorAll('.node').forEach(g => g.classList.toggle('sel', +g.dataset.i === i));
+  renderPanel();
+}
+function renderPanel() {
+  const i = mapSel, L = LEVELS[i], pr = data.progress[L.id], un = isUnlocked(i);
+  const any = Object.keys(data.progress).length > 0;
+  const d = data.daily, ds = dayStr();
+  const streak = (d.last === ds || d.last === yesterday()) ? d.streak : 0;
+  const daily = dailyUnlocked()
+    ? `<div class="daily"><h3>Daily mix</h3><p>Fifteen quick tasks from the skills you’ve finished. A new mix every day.</p>
+       <p class="dmeta"><span>Streak: ${streak} day${streak === 1 ? '' : 's'}</span><span>Today’s best: ${d.date === ds ? fmt(d.best) : 'not yet played'}</span></p>
+       <button class="btn" id="dailyBtn">Play today’s mix</button></div>`
+    : `<div class="daily"><h3>Daily mix</h3><p>A fresh round every day, built from the skills you’ve learned. Opens after you finish Double-click.</p></div>`;
+  panel.innerHTML = `${!any ? '<p class="welcome">Each skill you finish lights a star. Light them all and the constellation takes shape.</p>' : ''}
+    <div class="pcard"><p class="pstep">Skill ${i + 1} of ${LEVELS.length}</p><h2>${L.name}</h2><p>${L.blurb}</p>
+    ${pr ? `<p class="pbest"><span class="stars">${'★'.repeat(pr.stars)}${'☆'.repeat(3 - pr.stars)}</span>Best score ${fmt(pr.best)}</p>` : ''}
+    ${i > 0 && L.kind ? '<p class="pnote">Includes quick reviews of earlier skills.</p>' : ''}
+    ${un ? `<button class="btn primary" id="playBtn">${pr ? 'Play again' : 'Play'}</button>` : `<p class="plock">Finish ${LEVELS[i - 1].name} to unlock this one.</p>`}
+    ${data.progress.double && un ? '<p class="pnote">You can also double-click any lit star to jump straight in.</p>' : ''}</div>
+    ${daily}
+    ${coarse ? '<p class="pnote">Starpoint is built for a mouse or trackpad. Some skills can’t be done with touch alone.</p>' : ''}`;
+  const pb = $('#playBtn'); if (pb) pb.addEventListener('click', () => start('level', i));
+  const db = $('#dailyBtn'); if (db) db.addEventListener('click', () => start('daily', 0));
+}
+
+/* ---------- settings ---------- */
+const sSound = $('#sSound'), sDbl = $('#sDbl'), sBig = $('#sBig'), sUnlock = $('#sUnlock');
+$('#openSettings').addEventListener('click', () => {
+  sSound.checked = data.settings.sound; sDbl.value = String(data.settings.dbl); sBig.checked = data.settings.big; sUnlock.checked = data.settings.unlockAll;
+  if (!sDbl.value) sDbl.value = '450';
+  settingsDlg.showModal();
+});
+sSound.addEventListener('change', () => { data.settings.sound = sSound.checked; save(); if (sSound.checked) sfx.ok(3); });
+sDbl.addEventListener('change', () => { data.settings.dbl = +sDbl.value; save(); });
+sBig.addEventListener('change', () => { data.settings.big = sBig.checked; save(); });
+sUnlock.addEventListener('change', () => { data.settings.unlockAll = sUnlock.checked; save(); renderMap(); });
+$('#sReset').addEventListener('click', () => {
+  if (!confirm('Clear all stars, scores, and your daily streak?')) return;
+  data.progress = {}; data.daily = { last: null, streak: 0, date: null, best: 0 }; save(); mapSel = null; renderMap();
+});
+$('#sClose').addEventListener('click', () => settingsDlg.close());
+settingsDlg.addEventListener('close', renderMap);
+
+/* ---------- global ---------- */
+$('#stage').addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { /* Escape never leaves a game; it only closes popups */ }
+});
+let rz;
+addEventListener('resize', () => {
+  clearTimeout(rz);
+  rz = setTimeout(() => {
+    if (!playEl.hidden && overlay.hidden && G.ctx && !G.ctx.done) { G.ctx.timers.forEach(clearTimeout); G.idx--; next(); }
+  }, 300);
+});
+
+renderMap();
+})();
+</script>
+</body>
+</html>

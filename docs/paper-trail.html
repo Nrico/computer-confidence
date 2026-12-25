@@ -1,0 +1,1262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Paper Trail: saving and attachments</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#D9DEE6; --clip:#E6E9EE; --paper:#FFFFFF; --ink:#1C2232; --muted:#5A6375;
+  --line:rgba(28,34,50,.13); --line-strong:rgba(28,34,50,.32);
+  --red:#C8372D; --blue:#24499C; --blue-soft:rgba(36,73,156,.12); --green:#2A8556;
+  --slip-bg:#FBE7E4; --good-bg:#E2F3EA; --gold:#B88A1E;
+  --fw-bg:#FFFFFF; --fw-bar:#EEF0F4; --fw-side:#F4F5F8; --fw-line:rgba(28,34,50,.12); --zebra:rgba(28,34,50,.035);
+  --sel:#2D63E2; --sel-soft:rgba(45,99,226,.15); --onpath:rgba(28,34,50,.08);
+  --file:#FFFFFF; --file-line:rgba(28,34,50,.35); --folder:#6EA4E0; --folder-front:#92C0F0;
+  --shadow:0 14px 34px -16px rgba(20,25,40,.45); --wshadow:0 18px 40px -18px rgba(20,25,40,.55);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#13161B; --clip:#1A1E25; --paper:#232831; --ink:#E9ECF2; --muted:#A3AABA;
+    --line:rgba(233,236,242,.11); --line-strong:rgba(233,236,242,.3);
+    --red:#FF7A6E; --blue:#8AA6FF; --blue-soft:rgba(138,166,255,.16); --green:#5FD199;
+    --slip-bg:rgba(255,122,110,.12); --good-bg:rgba(95,209,153,.12); --gold:#E2B64E;
+    --fw-bg:#262B34; --fw-bar:#2D333D; --fw-side:#22272F; --fw-line:rgba(233,236,242,.1); --zebra:rgba(233,236,242,.03);
+    --sel:#4F7EF0; --sel-soft:rgba(79,126,240,.24); --onpath:rgba(233,236,242,.1);
+    --file:#E8EBF2; --file-line:rgba(0,0,0,.35); --folder:#4F86C9; --folder-front:#6EA2DF;
+    --shadow:0 14px 34px -16px rgba(0,0,0,.7); --wshadow:0 18px 44px -16px rgba(0,0,0,.75);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#13161B; --clip:#1A1E25; --paper:#232831; --ink:#E9ECF2; --muted:#A3AABA;
+  --line:rgba(233,236,242,.11); --line-strong:rgba(233,236,242,.3);
+  --red:#FF7A6E; --blue:#8AA6FF; --blue-soft:rgba(138,166,255,.16); --green:#5FD199;
+  --slip-bg:rgba(255,122,110,.12); --good-bg:rgba(95,209,153,.12); --gold:#E2B64E;
+  --fw-bg:#262B34; --fw-bar:#2D333D; --fw-side:#22272F; --fw-line:rgba(233,236,242,.1); --zebra:rgba(233,236,242,.03);
+  --sel:#4F7EF0; --sel-soft:rgba(79,126,240,.24); --onpath:rgba(233,236,242,.1);
+  --file:#E8EBF2; --file-line:rgba(0,0,0,.35); --folder:#4F86C9; --folder-front:#6EA2DF;
+  --shadow:0 14px 34px -16px rgba(0,0,0,.7); --wshadow:0 18px 44px -16px rgba(0,0,0,.75);
+  color-scheme:dark;
+}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--ink);font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+[hidden]{display:none !important}
+button{font:inherit;color:inherit}
+input,textarea{font:inherit;color:inherit}
+.btn{border:1px solid var(--line-strong);background:var(--paper);border-radius:999px;padding:.55em 1.15em;font-weight:700;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn.small{padding:.3em .85em;font-size:14px}
+.btn:focus-visible,.tb:focus-visible,.daycard:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.screen{height:100%}
+.airmail{background:repeating-linear-gradient(-45deg,var(--red) 0 12px,var(--paper) 12px 18px,var(--blue) 18px 30px,var(--paper) 30px 36px)}
+
+/* menu */
+#menu{overflow:auto}
+.menu-wrap{max-width:1060px;margin:0 auto;padding:36px 28px 48px}
+.menu-top{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.menu-top h1{margin:0;font-size:clamp(46px,7vw,82px);line-height:.9;letter-spacing:-.03em}
+.menu-top p{margin:.55em 0 0;color:var(--muted);font-size:19px;max-width:38em}
+.week{margin-top:34px;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px}
+.daycard{position:relative;background:var(--paper);border:none;border-radius:10px;padding:28px 18px 18px;text-align:left;cursor:pointer;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px;min-height:200px;overflow:hidden;transition:transform .15s}
+.daycard::before{content:"";position:absolute;left:0;right:0;top:0;height:9px;background:repeating-linear-gradient(-45deg,var(--red) 0 10px,var(--paper) 10px 15px,var(--blue) 15px 25px,var(--paper) 25px 30px)}
+.daycard:hover:not(.locked){transform:translateY(-4px)}
+.daycard .dn{font-family:Caveat,cursive;font-size:30px;line-height:1}
+.daycard h3{margin:0;font-size:19px;line-height:1.2}
+.daycard p{margin:0;font-size:14.5px;color:var(--muted)}
+.daycard .dstars{margin-top:auto;color:var(--gold);letter-spacing:2px;font-size:19px}
+.daycard.locked{opacity:.5;cursor:not-allowed}
+.daycard.next{box-shadow:0 0 0 3px var(--blue),var(--shadow)}
+.menu-foot{margin-top:30px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;color:var(--muted)}
+
+/* game */
+#game{display:grid;grid-template-rows:auto 1fr;height:100%}
+.hud{display:flex;align-items:center;gap:18px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--clip)}
+.hud .brand{font-weight:700;font-size:20px}
+.hud .stitle{color:var(--muted)}
+.rdots{display:flex;gap:7px;flex:1;justify-content:center}
+.rdot{width:11px;height:11px;border-radius:50%;background:var(--line)}
+.rdot.cur{box-shadow:0 0 0 2px var(--blue);background:var(--paper)}
+.rdot.s3{background:var(--green)} .rdot.s2{background:var(--gold)} .rdot.s1{background:var(--red)}
+.main{display:grid;grid-template-columns:330px minmax(0,1fr);min-height:0}
+.clip{background:var(--clip);border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+.desk{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:14px;padding:14px;min-height:0;background:var(--bg);background-image:radial-gradient(var(--line) 1px,transparent 1.4px);background-size:24px 24px}
+
+.req{position:relative;background:var(--paper);border-radius:6px 6px 14px 14px;padding:22px 18px 16px;box-shadow:var(--shadow);overflow:hidden}
+.req::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:repeating-linear-gradient(-45deg,var(--red) 0 10px,var(--paper) 10px 15px,var(--blue) 15px 25px,var(--paper) 25px 30px)}
+.req.shake{animation:shake .42s}
+@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.who{display:flex;align-items:center;gap:11px}
+.avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;flex:none}
+.avatar.sm{width:32px;height:32px;font-size:14px}
+.sig{font-family:Caveat,"Segoe Print","Bradley Hand",cursive;font-size:27px;line-height:1}
+.role{display:block;font-size:13px;color:var(--muted)}
+.rtext{font-size:17px;line-height:1.5;margin:12px 0 4px}
+.caret{display:inline-block;width:2px;height:1.05em;background:var(--blue);vertical-align:-3px;margin-left:1px;animation:caret 1s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
+.tok{display:inline;padding:0 .25em;border-radius:.25em;background:var(--blue-soft);font-weight:700;white-space:nowrap}
+.prog{margin-top:12px;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.pbar{flex:1;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--green);transition:width .3s}
+.parline{margin-top:14px;display:flex;align-items:center;gap:10px;font-size:14px}
+.parline b{font-size:16px}
+.slots{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+.slot{width:12px;height:12px;border-radius:50%;border:2px solid var(--line-strong)}
+.slot.used{background:var(--blue);border-color:var(--blue)}
+.slot.over{background:var(--red);border-color:var(--red)}
+.req-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.stamp{flex:none;width:62px;height:62px;border-radius:50%;border:3px double var(--red);color:var(--red);display:grid;place-items:center;text-align:center;font-weight:700;font-size:11.5px;letter-spacing:.1em;line-height:1.1;transform:rotate(-14deg);animation:stamp .38s cubic-bezier(.2,1.6,.4,1);pointer-events:none}
+@keyframes stamp{from{transform:rotate(-14deg) scale(2.4);opacity:0}}
+.resline{font-weight:700}
+.resline .st{color:var(--gold);letter-spacing:2px}
+.note{border-radius:12px;padding:11px 14px;background:var(--paper);border-left:5px solid var(--blue);font-size:15.5px;line-height:1.45;box-shadow:var(--shadow)}
+.note.slip{border-color:var(--red);background:var(--slip-bg)}
+.note.good{border-color:var(--green);background:var(--good-bg)}
+.queue{font-size:14px;color:var(--muted)}
+.queue h4{margin:0 0 4px;font-size:13px}
+.queue div{padding:2px 0}
+.queue .done{text-decoration:line-through;opacity:.7}
+
+/* app windows */
+.app{position:relative;display:flex;flex-direction:column;background:var(--fw-bg);border-radius:12px;box-shadow:var(--wshadow);border:1px solid var(--fw-line);overflow:hidden;min-height:0;font-size:14px}
+.apptitle{height:32px;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--fw-bar);flex:none;user-select:none}
+.apptitle .tname{flex:1;text-align:center;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.apptitle .edited{color:var(--muted);font-weight:400}
+.dots{display:flex;gap:7px}
+.dots i{width:12px;height:12px;border-radius:50%}
+.dots i:nth-child(1){background:#FF5F57} .dots i:nth-child(2){background:#FEBC2E} .dots i:nth-child(3){background:#28C840}
+.atool{display:flex;gap:6px;align-items:center;padding:6px 10px;background:var(--fw-bar);border-bottom:1px solid var(--fw-line);flex:none;flex-wrap:wrap}
+.tb{height:30px;padding:0 10px;border:1px solid var(--fw-line);background:var(--fw-bg);border-radius:7px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:13.5px;color:var(--ink)}
+.tb:hover:not(:disabled){border-color:var(--line-strong)}
+.tb:disabled{opacity:.4;cursor:default}
+.tb.primary{background:var(--sel);color:#fff;border-color:var(--sel)}
+.tb svg{width:16px;height:16px}
+.wstatus{margin-left:auto;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* mail */
+.mbox{display:flex;gap:4px;padding:6px 10px 0;border-bottom:1px solid var(--fw-line);flex:none}
+.mtab{border:none;background:none;padding:5px 10px;border-radius:7px 7px 0 0;cursor:pointer;color:var(--muted);font-weight:700;font-size:13px}
+.mtab.on{background:var(--fw-side);color:var(--ink)}
+.mlist{flex:0 0 auto;max-height:34%;min-height:96px;overflow:auto;border-bottom:1px solid var(--fw-line);background:var(--fw-side)}
+.mrow{display:grid;grid-template-columns:12px 110px minmax(0,1fr) 18px 64px;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--fw-line);cursor:default;font-size:13.5px}
+.mrow .dot{width:8px;height:8px;border-radius:50%;background:var(--sel)}
+.mrow .fr{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .sj{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .dt{color:var(--muted);font-size:12px;text-align:right}
+.mrow.read .fr{font-weight:400}
+.mrow.sel{background:var(--sel);color:#fff}
+.mrow.sel .dt{color:#fff}
+.mrow.arrive{animation:arrive 1s ease-out}
+@keyframes arrive{0%{background:var(--blue-soft);transform:translateX(-12px);opacity:0}100%{transform:none;opacity:1}}
+.mpane{flex:1;overflow:auto;padding:14px 16px;min-height:0}
+.mhead{display:flex;gap:10px;align-items:center}
+.mhead .from b{display:block}
+.mhead .from span{font-size:12.5px;color:var(--muted)}
+.mpane h3{margin:12px 0 6px;font-size:19px}
+.mpane .body{white-space:pre-wrap;line-height:1.55}
+.atts{margin-top:14px;border-top:1px solid var(--fw-line);padding-top:10px}
+.atts h4{margin:0 0 8px;font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+.att{display:flex;align-items:center;gap:10px;border:1px solid var(--fw-line);border-radius:10px;padding:6px 8px;margin-bottom:6px;background:var(--fw-side)}
+.att svg.fi{width:26px;height:30px;flex:none}
+.att .an{flex:1;min-width:0}
+.att .an b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.att .an span{font-size:12px;color:var(--muted)}
+.att .ab{display:flex;gap:4px}
+.att .ab button{height:26px;font-size:12.5px;padding:0 8px}
+.emptypane{color:var(--muted);text-align:center;padding:40px 10px}
+.compose{display:flex;flex-direction:column;gap:8px;height:100%}
+.crow{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--fw-line);padding:3px 0;position:relative}
+.crow label{width:58px;color:var(--muted);font-size:13px;flex:none}
+.crow input{flex:1;border:none;outline:none;background:transparent;padding:5px 0;min-width:60px}
+.rchips{display:flex;flex-wrap:wrap;gap:4px;flex:1;align-items:center}
+.rchip{background:var(--blue-soft);border-radius:999px;padding:1px 4px 1px 10px;font-size:13px;display:inline-flex;align-items:center;gap:2px}
+.rchip button{border:none;background:none;cursor:pointer;color:var(--muted);padding:0 4px}
+.sugg{position:absolute;left:66px;top:100%;z-index:20;background:var(--fw-bg);border:1px solid var(--fw-line);border-radius:9px;box-shadow:var(--wshadow);min-width:240px;padding:4px}
+.sugg div{padding:5px 9px;border-radius:6px;cursor:default;display:flex;gap:8px;align-items:center}
+.sugg div span{color:var(--muted);font-size:12.5px}
+.sugg div:hover,.sugg div.hot{background:var(--sel);color:#fff}
+.sugg div:hover span,.sugg div.hot span{color:#fff}
+.compose textarea{flex:1;min-height:70px;border:1px solid var(--fw-line);border-radius:8px;padding:8px 10px;background:var(--fw-bg);resize:none;outline:none}
+.compose textarea:focus,.wpage:focus{border-color:var(--sel)}
+.catts{display:flex;flex-wrap:wrap;gap:6px}
+.catt{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--fw-line);background:var(--fw-side);border-radius:8px;padding:3px 4px 3px 6px;font-size:13px}
+.catt svg{width:16px;height:19px}
+.catt button{border:none;background:none;cursor:pointer;color:var(--muted)}
+.cactions{display:flex;gap:6px;align-items:center}
+
+/* writer */
+.wbody{flex:1;overflow:auto;background:var(--fw-side);padding:16px;display:flex;min-height:0}
+.wpage{flex:1;border:1px solid var(--fw-line);border-radius:4px;background:#fff;color:#1d2333;padding:26px 30px;font-family:Georgia,"Times New Roman",serif;font-size:15.5px;line-height:1.6;resize:none;outline:none;box-shadow:0 2px 10px rgba(0,0,0,.06);min-height:240px}
+
+/* sheets (dialogs) */
+.sheetback{position:absolute;inset:32px 0 0;background:rgba(10,14,24,.22);z-index:40}
+.sheet{position:absolute;top:32px;left:50%;transform:translateX(-50%);width:min(600px,96%);max-height:calc(100% - 40px);background:var(--fw-bg);border:1px solid var(--fw-line);border-top:none;border-radius:0 0 12px 12px;box-shadow:var(--wshadow);z-index:41;display:flex;flex-direction:column;animation:drop .22s ease-out}
+@keyframes drop{from{transform:translate(-50%,-14px);opacity:0}}
+.shead{padding:14px 16px 6px;font-weight:700}
+.sform{padding:6px 16px 4px;display:grid;grid-template-columns:auto 1fr;gap:9px 10px;align-items:center}
+.sform label{color:var(--muted);font-size:13.5px;text-align:right}
+.namebox{display:flex;align-items:center;border:1px solid var(--fw-line);border-radius:7px;padding:0 8px;background:var(--fw-bg);height:32px}
+.namebox:focus-within{border-color:var(--sel);box-shadow:0 0 0 3px var(--sel-soft)}
+.namebox input{flex:1;border:none;outline:none;background:transparent;min-width:0}
+.namebox .ext{color:var(--muted)}
+.whererow{display:flex;gap:6px;align-items:center}
+.where{flex:1;justify-content:flex-start}
+.where svg{width:16px;height:14px}
+.where .caretdown{margin-left:auto;color:var(--muted)}
+.expand{width:34px;justify-content:center}
+.browser{margin:8px 16px 0;border:1px solid var(--fw-line);border-radius:9px;overflow:hidden;display:flex;flex-direction:column;height:270px}
+.btop{display:flex;align-items:center;gap:6px;padding:5px 8px;background:var(--fw-bar);border-bottom:1px solid var(--fw-line);font-size:13px}
+.btop .bpath{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--muted)}
+.btop input{border:1px solid var(--fw-line);border-radius:7px;padding:2px 8px;background:var(--fw-bg);outline:none;width:150px;font-size:13px}
+.btop input:focus{border-color:var(--sel)}
+.bmain{flex:1;display:flex;min-height:0}
+.bside{width:130px;flex:none;background:var(--fw-side);border-right:1px solid var(--fw-line);padding:6px;overflow:auto;font-size:13px}
+.sb{display:flex;align-items:center;gap:7px;padding:4px 7px;border-radius:6px;cursor:default;white-space:nowrap}
+.sb svg{width:15px;height:15px;color:var(--sel);flex:none}
+.sb.on{background:var(--onpath);font-weight:700}
+.blist{flex:1;overflow:auto;font-size:13px;user-select:none}
+.br{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;align-items:center;padding:4px 10px;cursor:default}
+.br.withwhere{grid-template-columns:minmax(0,1fr) 110px 100px}
+.br:nth-child(even){background:var(--zebra)}
+.br .nm{display:flex;align-items:center;gap:7px;overflow:hidden;white-space:nowrap}
+.br .nm span{overflow:hidden;text-overflow:ellipsis}
+.br .nm svg{width:15px;height:17px;flex:none}
+.br .dim{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.br.off{opacity:.42}
+.br.sel{background:var(--sel);color:#fff}
+.br.sel .dim{color:#fff}
+.bhead{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;padding:4px 10px;font-size:12px;color:var(--muted);font-weight:700;border-bottom:1px solid var(--fw-line);position:sticky;top:0;background:var(--fw-bg)}
+.bhead.withwhere{grid-template-columns:minmax(0,1fr) 110px 100px}
+.bempty{color:var(--muted);text-align:center;padding:24px;font-size:13px}
+.newfrow{display:flex;gap:6px;align-items:center;padding:6px 8px;border-top:1px solid var(--fw-line);background:var(--fw-side)}
+.newfrow input{flex:1;border:1px solid var(--fw-line);border-radius:6px;padding:2px 8px;background:var(--fw-bg);outline:none}
+.sbtns{display:flex;justify-content:flex-end;gap:8px;padding:14px 16px}
+.sbtns .left{margin-right:auto}
+.confirm{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,14,24,.2);z-index:5;border-radius:0 0 12px 12px}
+.confirm>div{background:var(--fw-bg);border:1px solid var(--fw-line);border-radius:12px;box-shadow:var(--wshadow);padding:16px 18px;max-width:340px}
+.confirm p{margin:0 0 12px}
+
+.toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:10px;padding:8px 14px;font-size:13.5px;z-index:50;box-shadow:var(--wshadow);animation:toast .25s ease-out;max-width:92%;text-align:center}
+@keyframes toast{from{transform:translate(-50%,10px);opacity:0}}
+.cmenu{position:fixed;z-index:900;min-width:200px;background:var(--fw-bg);border:1px solid var(--fw-line);border-radius:9px;box-shadow:var(--wshadow);padding:5px;font-size:14px}
+.cmi{padding:5px 10px;border-radius:6px;cursor:default;display:flex;justify-content:space-between;gap:16px}
+.cmi:hover{background:var(--sel);color:#fff}
+.cmi .k{opacity:.6}
+.cmi.head{color:var(--muted);font-size:12px;padding-top:2px;padding-bottom:2px}
+.cmi.head:hover{background:none;color:var(--muted)}
+.csep{height:1px;background:var(--fw-line);margin:4px 2px}
+.ql{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,14,24,.28);z-index:60}
+.qlcard{width:min(440px,92%);background:var(--fw-bg);border-radius:14px;overflow:hidden;box-shadow:var(--wshadow);animation:pop .2s ease-out}
+@keyframes pop{from{transform:scale(.92);opacity:0}}
+.qlhead{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;background:var(--fw-bar);border-bottom:1px solid var(--fw-line)}
+.qlhead b{flex:1}
+.qlbody{padding:16px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.qimg{width:100%;max-width:380px;border-radius:8px;display:block}
+.qcap{font-size:13px;color:var(--muted)}
+.qdoc{width:100%;background:#fff;color:#1d2333;border-radius:6px;padding:16px 18px;font-size:14px;line-height:1.55;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);font-family:Georgia,serif;white-space:pre-wrap}
+.spot{position:relative;z-index:45;animation:spot 1.1s ease-in-out 4}
+@keyframes spot{50%{box-shadow:0 0 0 3px var(--gold),0 0 0 9px rgba(226,182,78,.38)}}
+
+.overlay{position:fixed;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);z-index:950;padding:20px;overflow:auto}
+.card{position:relative;background:var(--paper);border-radius:8px 8px 22px 22px;padding:30px 30px 26px;max-width:600px;width:100%;box-shadow:var(--shadow);animation:pop .25s ease-out;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(-45deg,var(--red) 0 12px,var(--paper) 12px 18px,var(--blue) 18px 30px,var(--paper) 30px 36px)}
+.card h2{margin:0 0 4px;font-size:34px;line-height:1.08;letter-spacing:-.015em}
+.card .kicker{margin:0;font-family:Caveat,cursive;font-size:28px;line-height:1;color:var(--blue)}
+.card p{margin:.7em 0}
+.howbox{background:var(--clip);border-radius:12px;padding:12px 16px;font-size:16px}
+.keys{font-size:14px;color:var(--muted)}
+kbd{font-family:inherit;font-size:.9em;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--paper)}
+.card-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.report{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
+.report td{padding:6px 4px;border-bottom:1px solid var(--line)}
+.report td:last-child{text-align:right;color:var(--gold);letter-spacing:2px;white-space:nowrap}
+.report .num{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.bigstars{font-size:46px;letter-spacing:6px;color:var(--gold);line-height:1}
+.bigstars .off{color:var(--line-strong)}
+dialog{border:none;border-radius:20px;padding:24px 26px;background:var(--paper);color:var(--ink);box-shadow:var(--shadow);width:min(440px,92vw)}
+dialog::backdrop{background:rgba(10,12,22,.45)}
+dialog h2{margin:0 0 10px}
+.set-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.set-row small{display:block;color:var(--muted);font-size:13px;line-height:1.3}
+select{font:inherit;padding:.3em .5em;border-radius:8px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue)}
+@media (max-width:1100px){
+  .desk{grid-template-columns:1fr;grid-auto-rows:minmax(460px,auto);overflow:auto}
+}
+@media (max-width:900px){
+  .main{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  .clip{border-right:none;border-bottom:1px solid var(--line);max-height:44vh}
+  .queue{display:none}
+}
+@media (prefers-reduced-motion: reduce){
+  .req.shake{animation:none;outline:3px solid var(--red)}
+  .spot{animation:none;box-shadow:0 0 0 3px var(--gold)}
+  .stamp,.card,.qlcard,.sheet,.mrow.arrive,.toast{animation:none}
+}
+.allgames{display:inline-block;margin-bottom:10px;font-size:15px;font-weight:700;color:var(--muted);text-decoration:none}
+.allgames:hover{color:var(--ink);text-decoration:underline}
+</style>
+</head>
+<body>
+<section id="menu" class="screen">
+  <div class="menu-wrap">
+    <div class="menu-top">
+      <div>
+        <a class="allgames" id="allGames" href="index.html">← All games</a>
+        <h1>Paper Trail</h1>
+        <p>A work week of email. Save what people send you, send back what they ask for, and find on Thursday what you saved on Monday.</p>
+      </div>
+      <button class="btn small" id="openSettings">Settings</button>
+    </div>
+    <div class="week" id="week"></div>
+    <div class="menu-foot"><span id="menuTotal"></span></div>
+  </div>
+</section>
+
+<section id="game" class="screen" hidden>
+  <div class="hud">
+    <button class="btn small" id="toMenu">Menu</button>
+    <span class="brand">Paper Trail</span>
+    <span class="stitle" id="stitle"></span>
+    <div class="rdots" id="rdots"></div>
+  </div>
+  <div class="main">
+    <aside class="clip">
+      <div id="reqWrap"></div>
+      <div class="note" id="note" aria-live="polite"></div>
+      <div class="queue" id="queue"></div>
+    </aside>
+    <div class="desk">
+      <section class="app" id="mailApp" aria-label="Mail"></section>
+      <section class="app" id="writerApp" aria-label="Writer"></section>
+    </div>
+  </div>
+</section>
+
+<div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
+
+<dialog id="settings">
+  <h2>Settings</h2>
+  <div class="set-row"><label for="sSound">Sound</label><input type="checkbox" id="sSound"></div>
+  <div class="set-row"><label for="sDbl">Double-click speed<small>How quickly the second click has to follow the first.</small></label>
+    <select id="sDbl"><option value="650">Relaxed</option><option value="450">Standard</option><option value="320">Quick</option></select></div>
+  <div class="set-row"><label for="sUnlock">Unlock every day<small>For teachers, or anyone who wants to skip ahead.</small></label><input type="checkbox" id="sUnlock"></div>
+  <div class="set-row"><span>Progress</span><button class="btn small" id="sReset">Reset progress</button></div>
+  <div class="card-actions"><button class="btn primary" id="sClose">Done</button></div>
+</dialog>
+
+<script>
+(() => {
+'use strict';
+/* ================= helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const tok = s => `<span class="tok">${esc(s)}</span>`;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || '') || /Mac OS X/.test(navigator.userAgent);
+const MOD = isMac ? '⌘' : 'Ctrl';
+const modDown = e => isMac ? e.metaKey : e.ctrlKey;
+const baseName = s => s.replace(/\.[^.]+$/, '');
+const extOf = s => (s.match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
+
+const KEY = 'papertrail:v1';
+let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+const data = { progress: Object.assign({}, saved.progress), settings: Object.assign({ sound: true, dbl: 450, unlockAll: false }, saved.settings) };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
+let actx = null;
+function tone(f, d = .16, type = 'sine', v = .1, delay = 0) {
+  if (!data.settings.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d + .03);
+  } catch (e) {}
+}
+const sfx = {
+  ding() { tone(988, .18, 'sine', .08); tone(1319, .3, 'sine', .07, .12); },
+  saved() { tone(620, .1, 'sine', .07); tone(930, .14, 'sine', .05, .06); },
+  whoosh() { tone(400, .09, 'triangle', .05); tone(800, .12, 'triangle', .04, .05); tone(1300, .14, 'sine', .03, .1); },
+  slip() { tone(210, .2, 'triangle', .09); tone(180, .24, 'triangle', .06, .07); },
+  stamp() { tone(110, .12, 'square', .07); tone(880, .3, 'sine', .08, .08); tone(1320, .35, 'sine', .05, .16); },
+  hint() { tone(990, .12, 'sine', .05); },
+  pop() { tone(1250, .04, 'square', .015); }
+};
+
+/* ================= file system ================= */
+const KB = 1024, MB = 1048576;
+const KIND = { folder: 'Folder', pdf: 'PDF document', docx: 'Word document', jpg: 'JPEG image', png: 'PNG image', txt: 'Plain text', xlsx: 'Excel spreadsheet', dmg: 'Disk image' };
+const COLR = { pdf: '#D2453D', docx: '#2F64D6', jpg: '#2C9AD1', png: '#1E9E98', xlsx: '#1E8A4C', txt: '#6B7385', dmg: '#59606E' };
+const EMOJI = { 'Sunflowers': '🌻', 'Chile ristra': '🌶️', 'Tomatoes': '🍅', 'Birthday cake': '🎂', 'Screenshot': '🖥️', 'Dog': '🐕' };
+let FS = null, uid = 0, clock = 0;
+const node = id => FS.nodes.get(id);
+const kidsOf = id => node(id).kids;
+function mkNode(name, type, parent, o = {}) {
+  const id = 'n' + (++uid);
+  FS.nodes.set(id, { id, name, type, parent, kids: type === 'folder' ? [] : null, size: o.size || 0, mod: o.mod || (++clock), content: o.content || '', subject: o.subject || '' });
+  if (parent) node(parent).kids.push(id);
+  return id;
+}
+const folder = (n, p) => mkNode(n, 'folder', p);
+const file = (n, p, o = {}) => mkNode(n, extOf(n), p, o);
+function pathIds(id) { const a = []; let n = node(id); while (n) { a.unshift(n.id); n = n.parent ? node(n.parent) : null; } return a; }
+const pathText = id => pathIds(id).slice(1).map(i => node(i).name).join(' › ') || 'Home';
+function byPath(p) { let cur = FS.home; if (!p) return cur; for (const part of p.split('/')) { const k = kidsOf(cur).find(i => node(i).name === part); if (!k) throw new Error('Missing ' + p); cur = k; } return cur; }
+function findIn(p, name) { const f = byPath(p); return kidsOf(f).find(i => norm(node(i).name) === norm(name)) || null; }
+function descendants(id) { const out = []; const walk = i => kidsOf(i).forEach(k => { out.push(k); if (node(k).kids) walk(k); }); walk(id); return out; }
+function touch(id) { FS.recent = [id, ...FS.recent.filter(x => x !== id)].slice(0, 14); node(id).mod = ++clock; }
+function sizeFor(type, content) { return type === 'jpg' ? 2.8 * MB : type === 'pdf' ? 140 * KB + content.length * 40 : type === 'docx' ? 22 * KB + content.length * 30 : 4 * KB; }
+function writeFile(dest, name, spec) {
+  const existing = kidsOf(dest).find(i => norm(node(i).name) === norm(name));
+  if (existing) { const n = node(existing); n.content = spec.content || ''; n.subject = spec.subject || ''; n.size = spec.size || sizeFor(n.type, n.content); touch(existing); return existing; }
+  const id = file(name, dest, { content: spec.content || '', subject: spec.subject || '', size: spec.size || sizeFor(extOf(name), spec.content || '') });
+  touch(id); return id;
+}
+function uniqueDownloadName(name) {
+  const dl = byPath('Downloads'), taken = new Set(kidsOf(dl).map(i => norm(node(i).name)));
+  if (!taken.has(norm(name))) return name;
+  const b = baseName(name), e = extOf(name);
+  for (let i = 1; ; i++) { const c = `${b} (${i}).${e}`; if (!taken.has(norm(c))) return c; }
+}
+function buildWorld() {
+  FS = { nodes: new Map(), recent: [] }; uid = 0; clock = 100;
+  const home = folder('Home', null); FS.home = home;
+  const desktop = folder('Desktop', home), docs = folder('Documents', home), dl = folder('Downloads', home), pics = folder('Pictures', home);
+  FS.fav = [desktop, docs, dl, pics];
+  file('Notes.txt', desktop, { size: 2 * KB, content: 'Pick up stamps. Call the print shop.' });
+  file('Screenshot 2026-10-14.png', desktop, { size: 1.2 * MB, subject: 'Screenshot' });
+  const ev = folder('Events', docs), per = folder('Personal', docs), work = folder('Work', docs), school = folder('School', docs);
+  file('Fall festival flyer.pdf', ev, { size: 900 * KB, content: 'Fall festival! Saturday, food and music on the plaza.' });
+  file('Volunteers.docx', ev, { size: 30 * KB, content: 'Volunteers: Ana, Mateo, Chris, Lupe.' });
+  file('lease.pdf', per, { size: 220 * KB, content: 'Lease 2025–2026. Rent $950 per month. No pets.' });
+  file('Car insurance.pdf', per, { size: 180 * KB, content: 'Policy renews in January.' });
+  file('Report Q3.docx', work, { size: 64 * KB, content: 'Quarterly report, July through September. Attendance up 12 percent.' });
+  file('Invoice 0409.pdf', work, { size: 130 * KB, content: 'Invoice 0409. Printing for the open house.' });
+  file('Budget 2026.xlsx', work, { size: 44 * KB, content: 'Budget 2026.' });
+  file('Essay final.docx', school, { size: 40 * KB, content: 'Growing up between two languages.' });
+  file('setup.dmg', dl, { size: 120 * MB });
+  file('scan0001.pdf', dl, { size: 1.6 * MB, content: 'A scanned page. Hard to read.' });
+  file('menu.pdf', dl, { size: 300 * KB, content: 'Café menu. Breakfast burritos all day.' });
+  file('form-1099.pdf', dl, { size: 160 * KB, content: 'Form 1099. Miscellaneous income, 2025.' });
+  file('IMG_2201.jpg', dl, { size: 3.1 * MB, subject: 'Dog' });
+  folder('Garden', pics);
+  const fam = folder('Family', pics); file('Birthday.jpg', fam, { size: 2.4 * MB, subject: 'Birthday cake' });
+  ['Report Q3.docx', 'Volunteers.docx'].forEach(n => { const id = descendants(home).find(i => node(i).name === n); FS.recent.push(id); });
+}
+
+/* ================= icons ================= */
+const FOLDER_SVG = '<svg class="fi" viewBox="0 0 48 40" aria-hidden="true"><path d="M3 8a3 3 0 0 1 3-3h12l4 4h20a3 3 0 0 1 3 3v22a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="var(--folder)"/><path d="M3 14h42v20a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="var(--folder-front)"/></svg>';
+function iconFor(type) {
+  if (type === 'folder') return FOLDER_SVG;
+  const lab = type.toUpperCase();
+  return `<svg class="fi" viewBox="0 0 40 48" aria-hidden="true"><path d="M7 2h19l10 10v32a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="var(--file)" stroke="var(--file-line)" stroke-width="1.4"/><path d="M26 2v10h10" fill="none" stroke="var(--file-line)" stroke-width="1.4"/><rect x="8" y="29" width="25" height="11" rx="2.5" fill="${COLR[type] || '#6B7385'}"/><text x="20.5" y="37.2" text-anchor="middle" font-size="${lab.length > 3 ? 6.3 : 7.4}" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">${lab}</text></svg>`;
+}
+const SIDE = {
+  Recents: '<circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/>',
+  Desktop: '<rect x="2" y="3" width="12" height="8" rx="1"/><path d="M6 14h4M8 11v3"/>',
+  Documents: '<path d="M4 1.5h5l3 3v10H4z"/><path d="M6 8h4M6 10.5h4"/>',
+  Downloads: '<circle cx="8" cy="8" r="6.5"/><path d="M8 4.5v6M5.5 8.5 8 11l2.5-2.5"/>',
+  Pictures: '<rect x="1.5" y="3" width="13" height="10" rx="1.5"/><circle cx="5.5" cy="6.5" r="1.2"/><path d="m2 12 4-4 3 3 2-2 3 3"/>',
+  Home: '<path d="M2 7.5 8 2.5l6 5"/><path d="M3.5 6.5V14h9V6.5"/>'
+};
+const sideSVG = n => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SIDE[n] || SIDE.Documents}</svg>`;
+const fmtSize = s => s >= MB ? (s / MB).toFixed(1) + ' MB' : Math.max(1, Math.round(s / KB)) + ' KB';
+function previewHTML(spec) {
+  const t = spec.type || extOf(spec.name);
+  if (t === 'jpg' || t === 'png') {
+    const h = ((spec.subject || 'x').length * 47) % 360;
+    return `<svg class="qimg" viewBox="0 0 160 106" role="img" aria-label="${esc(spec.subject)}"><rect width="160" height="106" fill="hsl(${h},50%,62%)"/><path d="M0 86 L40 62 L70 78 L110 50 L160 80 L160 106 L0 106Z" fill="rgba(0,0,0,.18)"/><text x="80" y="66" font-size="42" text-anchor="middle">${EMOJI[spec.subject] || '🖼️'}</text></svg><div class="qcap">${esc(spec.subject || '')}</div>`;
+  }
+  if (t === 'dmg') return '<div class="qcap">An app installer.</div>';
+  return `<div class="qdoc">${esc(spec.content || 'This document is empty.')}</div>`;
+}
+
+/* ================= contacts ================= */
+const PEOPLE = {
+  lucero: { name: 'Ms. Lucero', email: 'lucero@office.example', role: 'Your boss', color: '#7550B5', i: 'L' },
+  rosa: { name: 'Tía Rosa', email: 'rosa@mail.example', role: 'Your aunt', color: '#B5533A', i: 'R' },
+  baca: { name: 'Mr. Baca', email: 'baca@taxprep.example', role: 'Tax preparer', color: '#6A7280', i: 'B' },
+  abuelo: { name: 'Abuelo', email: 'abuelo@mail.example', role: 'Your grandfather', color: '#A8761C', i: 'A' },
+  danny: { name: 'Danny', email: 'danny@school.example', role: 'Your cousin', color: '#2B8466', i: 'D' },
+  romero: { name: 'Mr. Romero', email: 'romero@rentals.example', role: 'Your landlord', color: '#3D69B0', i: 'R' },
+  print: { name: 'Print shop', email: 'orders@printshop.example', role: 'Downtown printer', color: '#C8372D', i: 'P' }
+};
+
+/* ================= shared UI ================= */
+let menuEl = null, lastClick = { key: null, t: 0 };
+const dblWindow = () => +data.settings.dbl;
+function isDbl(key) { const now = performance.now(); const d = lastClick.key === key && now - lastClick.t < dblWindow(); lastClick = d ? { key: null, t: 0 } : { key, t: now }; return d; }
+function showMenu(x, y, items) {
+  closeMenu();
+  const m = el('div', 'cmenu'); m.setAttribute('role', 'menu');
+  items.forEach(it => {
+    if (it === '-') { m.appendChild(el('div', 'csep')); return; }
+    if (it.head) { m.appendChild(el('div', 'cmi head', esc(it.head))); return; }
+    const d = el('div', 'cmi', `<span>${it.label}</span>${it.key ? `<span class="k">${it.key}</span>` : ''}`);
+    if (it.id) d.dataset.mi = it.id;
+    d.addEventListener('click', ev => { ev.stopPropagation(); closeMenu(); it.act(); });
+    m.appendChild(d);
+  });
+  document.body.appendChild(m);
+  m.style.left = clamp(x, 4, innerWidth - m.offsetWidth - 4) + 'px';
+  m.style.top = clamp(y, 4, innerHeight - m.offsetHeight - 4) + 'px';
+  menuEl = m;
+}
+function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; } }
+document.addEventListener('pointerdown', e => { if (menuEl && !menuEl.contains(e.target)) closeMenu(); }, true);
+function toast(app, html) { app.querySelectorAll('.toast').forEach(t => t.remove()); const t = el('div', 'toast', html); app.appendChild(t); setTimeout(() => t.remove(), 3800); }
+function quickLook(app, spec) {
+  app.querySelectorAll('.ql').forEach(q => q.remove());
+  const t = spec.type || extOf(spec.name);
+  const q = el('div', 'ql', `<div class="qlcard" role="dialog" aria-label="Preview"><div class="qlhead"><b>${esc(spec.name)}</b><span class="qcap">${KIND[t] || ''}</span><button class="tb qlx">Close</button></div><div class="qlbody">${previewHTML(spec)}</div></div>`);
+  app.appendChild(q);
+  const close = () => q.remove();
+  q.addEventListener('pointerdown', e => { if (e.target === q) close(); });
+  q.querySelector('.qlx').onclick = close;
+}
+
+/* ================= dialogs ================= */
+const UI = { expanded: false, lastFolder: null, recentFolders: [] };
+let sheet = null;
+function closeSheet() { if (sheet) { sheet.back.remove(); sheet.el.remove(); sheet = null; } }
+function rememberFolder(id) { UI.lastFolder = id; UI.recentFolders = [id, ...UI.recentFolders.filter(x => x !== id)].slice(0, 3); }
+function openSheet(app, html) {
+  closeSheet(); closeMenu();
+  const back = el('div', 'sheetback'), s = el('div', 'sheet', html);
+  app.appendChild(back); app.appendChild(s);
+  sheet = { app, back, el: s };
+  return s;
+}
+function sideList(onState, extra) {
+  const items = (extra ? [['recents', 'Recents']] : []).concat(FS.fav.map(id => [id, node(id).name]), [[FS.home, 'Home']]);
+  return items.map(([id, nm]) => `<div class="sb${onState === id ? ' on' : ''}" data-side="${id}" data-sname="${nm}">${sideSVG(nm)}<span>${esc(nm)}</span></div>`).join('');
+}
+/* ---- Save dialog ---- */
+function saveDialog(app, o) {
+  const st = { cwd: o.start && FS.nodes.has(o.start) ? o.start : (UI.lastFolder && FS.nodes.has(UI.lastFolder) ? UI.lastFolder : byPath('Documents')), sel: null, expanded: o.folderOnly ? true : UI.expanded, name: o.name, typed: false, newf: false };
+  if (o.folderOnly) UI.expanded = true;
+  const s = openSheet(app, '');
+  function render() {
+    const cw = node(st.cwd);
+    const names = kidsOf(st.cwd).slice().sort((a, b) => { const A = node(a), B = node(b); if ((A.type === 'folder') !== (B.type === 'folder')) return A.type === 'folder' ? -1 : 1; return A.name.localeCompare(B.name, undefined, { numeric: true }); });
+    const selFolder = st.sel && node(st.sel).type === 'folder';
+    s.innerHTML = `<div class="shead">${esc(o.title)}</div>
+      <div class="sform">
+        ${o.folderOnly ? '' : `<label for="svName">Save As:</label><div class="namebox"><input id="svName" value="${esc(st.name)}" spellcheck="false" autocomplete="off"><span class="ext">.${o.ext}</span></div>`}
+        <label>Where:</label><div class="whererow"><button class="tb where" data-s="where">${FOLDER_SVG.replace('class="fi"', '')}<span>${esc(cw.name)}</span><span class="caretdown">▾</span></button>${o.folderOnly ? '' : `<button class="tb expand" data-s="expand" title="${st.expanded ? 'Hide' : 'Show'} all folders" aria-expanded="${st.expanded}">${st.expanded ? '⌃' : '⌄'}</button>`}</div>
+        ${o.format ? `<label>Format:</label><div><span class="tb" style="cursor:default">${esc(o.format)}</span></div>` : ''}
+      </div>
+      ${st.expanded ? `<div class="browser"><div class="btop"><button class="tb" data-s="back" ${cw.parent ? '' : 'disabled'} title="Up one folder">‹</button><span class="bpath">${esc(pathText(st.cwd))}</span><button class="tb" data-s="newfolder">New Folder</button></div>
+        <div class="bmain"><nav class="bside">${sideList(st.cwd, false)}</nav><div class="blist">${names.map(id => { const n = node(id); const off = n.type !== 'folder'; return `<div class="br${off ? ' off' : ''}${st.sel === id ? ' sel' : ''}" data-id="${id}"><span class="nm">${iconFor(n.type)}<span>${esc(n.name)}</span></span><span class="dim">${KIND[n.type]}</span></div>`; }).join('') || '<div class="bempty">This folder is empty. Saving here is fine.</div>'}</div></div>
+        ${st.newf ? '<div class="newfrow"><span>New folder name:</span><input id="nfName" value="untitled folder"><button class="tb" data-s="mkf">Create</button><button class="tb" data-s="nfcancel">Cancel</button></div>' : ''}</div>` : ''}
+      <div class="sbtns"><button class="tb" data-s="cancel">Cancel</button><button class="tb primary" data-s="save">${selFolder ? 'Open' : (o.button || 'Save')}</button></div>`;
+    const inp = s.querySelector('#svName');
+    if (inp) {
+      inp.addEventListener('focus', () => { st.typed = false; });
+      inp.addEventListener('input', () => { if (!st.typed) { st.typed = true; stroke(); } st.name = inp.value; });
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doSave(); } if (e.key === 'Escape') cancel(); });
+    }
+    const nf = s.querySelector('#nfName'); if (nf) { nf.focus(); nf.select(); nf.addEventListener('keydown', e => { if (e.key === 'Enter') mkf(); }); }
+  }
+  function focusName(selectAll) { const inp = s.querySelector('#svName'); if (inp) { inp.focus(); inp.setSelectionRange(0, selectAll ? inp.value.length : inp.value.length); } }
+  function cancel() { stroke(); closeSheet(); if (o.onCancel) o.onCancel(); }
+  function mkf() {
+    const v = (s.querySelector('#nfName').value || '').trim(); if (!v) return;
+    if (kidsOf(st.cwd).some(i => norm(node(i).name) === norm(v))) { note(`Something named ${tok(v)} is already here.`, 'slip'); return; }
+    stroke(); const id = folder(v, st.cwd); st.cwd = id; st.newf = false; st.sel = null; render(); focusName(false);
+  }
+  function doSave(confirmed) {
+    if (st.sel && node(st.sel).type === 'folder' && !confirmed) { stroke(); st.cwd = st.sel; st.sel = null; render(); return; }
+    const nm = (st.name || '').trim().replace(new RegExp('\\.' + o.ext + '$', 'i'), '');
+    if (!o.folderOnly && !nm) { note('Give the file a name first.', 'slip'); focusName(true); return; }
+    if (!o.folderOnly && /[\/:]/.test(nm)) { note('File names can’t contain / or :.', 'slip'); return; }
+    const filename = o.folderOnly ? null : `${nm}.${o.ext}`;
+    const clash = o.folderOnly ? kidsOf(st.cwd).filter(i => o.files.some(f => norm(f) === norm(node(i).name))) : kidsOf(st.cwd).filter(i => norm(node(i).name) === norm(filename));
+    if (!confirmed) stroke();
+    if (clash.length && !confirmed) {
+      const c = el('div', 'confirm', `<div><p><b>${clash.length > 1 ? clash.length + ' items' : '“' + esc(node(clash[0]).name) + '”'} already ${clash.length > 1 ? 'exist' : 'exists'} in ${esc(node(st.cwd).name)}.</b> Do you want to replace ${clash.length > 1 ? 'them' : 'it'}? Replacing overwrites what’s there now.</p><div class="sbtns" style="padding:0"><button class="tb" data-c="no">Cancel</button><button class="tb primary" data-c="yes">Replace</button></div></div>`);
+      s.appendChild(c);
+      c.querySelector('[data-c=no]').onclick = () => { stroke(); c.remove(); };
+      c.querySelector('[data-c=yes]').onclick = () => { stroke(); c.remove(); doSave(true); };
+      return;
+    }
+    const dest = st.cwd; closeSheet(); rememberFolder(dest);
+    o.onSave(dest, filename);
+  }
+  s.addEventListener('click', e => {
+    const b = e.target.closest('[data-s]');
+    if (b) {
+      const a = b.dataset.s;
+      if (a === 'cancel') cancel();
+      else if (a === 'save') doSave();
+      else if (a === 'expand') { stroke(); st.expanded = UI.expanded = !st.expanded; st.sel = null; render(); focusName(false); }
+      else if (a === 'back') { const p = node(st.cwd).parent; if (p) { stroke(); st.cwd = p; st.sel = null; render(); } }
+      else if (a === 'newfolder') { st.newf = true; render(); }
+      else if (a === 'nfcancel') { st.newf = false; render(); }
+      else if (a === 'mkf') mkf();
+      else if (a === 'where') {
+        const r = b.getBoundingClientRect();
+        const anc = pathIds(st.cwd).reverse();
+        const items = [{ head: 'This folder and the ones it’s inside' }, ...anc.map(id => ({ label: (id === st.cwd ? '✓ ' : '\u2003') + esc(node(id).name), act: () => { if (id !== st.cwd) { stroke(); st.cwd = id; st.sel = null; render(); } } })), '-', { head: 'Favorites' }, ...FS.fav.map(id => ({ label: '\u2003' + esc(node(id).name), id: 'fav-' + node(id).name, act: () => { stroke(); st.cwd = id; st.sel = null; render(); } }))];
+        const rec = UI.recentFolders.filter(id => FS.nodes.has(id) && !FS.fav.includes(id) && !anc.includes(id));
+        if (rec.length) items.push('-', { head: 'Recent places' }, ...rec.map(id => ({ label: '\u2003' + esc(node(id).name), act: () => { stroke(); st.cwd = id; st.sel = null; render(); } })));
+        showMenu(r.left, r.bottom + 4, items);
+      }
+      return;
+    }
+    const sb = e.target.closest('[data-side]');
+    if (sb) { stroke(); st.cwd = sb.dataset.side; st.sel = null; render(); return; }
+    const row = e.target.closest('.br[data-id]');
+    if (row) {
+      const id = row.dataset.id, n = node(id);
+      if (n.type !== 'folder') { if (!o.folderOnly) { st.name = baseName(n.name); render(); focusName(true); note('Clicking a file copies its name into the Save As box. To keep both, change the name.', 'tip'); } return; }
+      if (isDbl('sv' + id)) { st.cwd = id; st.sel = null; render(); focusName(false); return; }
+      stroke(); st.sel = id; render();
+    }
+  });
+  render();
+  setTimeout(() => { const inp = s.querySelector('#svName'); if (inp) { inp.focus(); inp.select(); } }, 40);
+}
+/* ---- Open dialog ---- */
+function openDialog(app, o) {
+  const st = { cwd: 'recents', sel: new Set(), anchor: null, order: [], q: '', typed: false };
+  const s = openSheet(app, '');
+  const filesIn = () => {
+    if (st.q.trim()) { const q = norm(st.q); return descendants(FS.home).filter(id => norm(node(id).name).includes(q)); }
+    if (st.cwd === 'recents') return FS.recent.filter(id => FS.nodes.has(id));
+    return kidsOf(st.cwd).slice().sort((a, b) => { const A = node(a), B = node(b); if ((A.type === 'folder') !== (B.type === 'folder')) return A.type === 'folder' ? -1 : 1; return A.name.localeCompare(B.name, undefined, { numeric: true }); });
+  };
+  function render(keepSearch) {
+    const ids = filesIn(); st.order = ids;
+    const withWhere = st.cwd === 'recents' || !!st.q.trim();
+    const where = st.q.trim() ? `Searching “${esc(st.q.trim())}” everywhere` : st.cwd === 'recents' ? 'Recents: files you saved, opened, or downloaded lately' : esc(pathText(st.cwd));
+    const listHTML = ids.map(id => { const n = node(id); const ok = n.type === 'folder' || !o.filter || o.filter(n); return `<div class="br${withWhere ? ' withwhere' : ''}${ok ? '' : ' off'}${st.sel.has(id) ? ' sel' : ''}" data-id="${id}"><span class="nm">${iconFor(n.type)}<span>${esc(n.name)}</span></span>${withWhere ? `<span class="dim">${esc(node(n.parent).name)}</span>` : ''}<span class="dim">${KIND[n.type]}</span></div>`; }).join('') || `<div class="bempty">${st.q.trim() ? 'Nothing by that name.' : 'Empty.'}</div>`;
+    if (keepSearch && s.querySelector('.blist')) {
+      s.querySelector('.blist').innerHTML = `<div class="bhead${withWhere ? ' withwhere' : ''}"><span>Name</span>${withWhere ? '<span>Where</span>' : ''}<span>Kind</span></div>` + listHTML;
+      s.querySelector('.bpath').innerHTML = where;
+      s.querySelectorAll('.sb').forEach(x => x.classList.toggle('on', !st.q.trim() && x.dataset.side === st.cwd));
+      s.querySelector('[data-s=go]').textContent = o.button;
+      return;
+    }
+    s.innerHTML = `<div class="shead">${esc(o.title)}</div>
+      <div class="browser" style="height:320px"><div class="btop"><button class="tb" data-s="back" ${st.cwd !== 'recents' && node(st.cwd).parent ? '' : 'disabled'} title="Up one folder">‹</button><span class="bpath">${where}</span><input type="search" placeholder="Search" aria-label="Search all files" value="${esc(st.q)}"></div>
+      <div class="bmain"><nav class="bside">${sideList(st.q.trim() ? null : st.cwd, true)}</nav><div class="blist"><div class="bhead${withWhere ? ' withwhere' : ''}"><span>Name</span>${withWhere ? '<span>Where</span>' : ''}<span>Kind</span></div>${listHTML}</div></div></div>
+      <div class="sbtns">${o.multi ? `<span class="left keys">Hold ${MOD} or Shift to pick more than one.</span>` : ''}<button class="tb" data-s="cancel">Cancel</button><button class="tb primary" data-s="go">${o.button}</button></div>`;
+    const si = s.querySelector('input[type=search]');
+    si.addEventListener('focus', () => { st.typed = false; });
+    si.addEventListener('input', () => { if (!st.typed && si.value.trim()) { st.typed = true; stroke(); } st.q = si.value; st.sel = new Set(); render(true); });
+    si.addEventListener('keydown', e => { if (e.key === 'Escape') { si.value = ''; st.q = ''; render(true); } });
+  }
+  function choose(ids) {
+    const files = ids.filter(id => node(id).type !== 'folder');
+    if (!files.length) { note('Select a file first.', 'tip'); return; }
+    if (o.filter) { const bad = files.find(id => !o.filter(node(id))); if (bad) { note(`${esc(node(bad).name)} can’t be opened here.`, 'slip'); return; } }
+    closeSheet(); o.onChoose(files);
+  }
+  s.addEventListener('click', e => {
+    const b = e.target.closest('[data-s]');
+    if (b) {
+      if (b.dataset.s === 'cancel') { stroke(); closeSheet(); }
+      else if (b.dataset.s === 'go') { stroke(); choose(st.order.filter(id => st.sel.has(id))); }
+      else if (b.dataset.s === 'back' && st.cwd !== 'recents') { const p = node(st.cwd).parent; if (p) { stroke(); st.cwd = p; st.sel = new Set(); render(); } }
+      return;
+    }
+    const sb = e.target.closest('[data-side]');
+    if (sb) { stroke(); st.cwd = sb.dataset.side; st.q = ''; st.sel = new Set(); render(); return; }
+    const row = e.target.closest('.br[data-id]');
+    if (row) {
+      const id = row.dataset.id, n = node(id);
+      if (isDbl('op' + id) && !e.shiftKey && !modDown(e)) {
+        if (n.type === 'folder') { st.cwd = id; st.q = ''; st.sel = new Set(); render(); }
+        else choose(o.multi && st.sel.size > 1 && st.sel.has(id) ? st.order.filter(x => st.sel.has(x)) : [id]);
+        return;
+      }
+      stroke();
+      if (o.multi && e.shiftKey && st.anchor && st.order.includes(st.anchor)) { const a = st.order.indexOf(st.anchor), z = st.order.indexOf(id); const [x, y] = a < z ? [a, z] : [z, a]; st.sel = new Set(st.order.slice(x, y + 1)); }
+      else if (o.multi && modDown(e)) { st.sel.has(id) ? st.sel.delete(id) : st.sel.add(id); st.anchor = id; }
+      else { st.sel = new Set([id]); st.anchor = id; }
+      s.querySelectorAll('.br[data-id]').forEach(r => r.classList.toggle('sel', st.sel.has(r.dataset.id)));
+    }
+  });
+  render();
+}
+function confirmSheet(app, html, buttons) {
+  const s = openSheet(app, `<div class="shead">${html}</div><div class="sbtns">${buttons.map((b, i) => `<button class="tb${b.primary ? ' primary' : ''}${i === 0 ? ' left' : ''}" data-i="${i}">${b.label}</button>`).join('')}</div>`);
+  s.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; stroke(); closeSheet(); buttons[+b.dataset.i].act(); });
+}
+
+/* ================= Mail ================= */
+const mailApp = $('#mailApp');
+const MAIL = { msgs: [], box: 'inbox', sel: null, mode: 'read', draft: null, seq: 0 };
+const ICON_NEW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 2.5 13.5 5 6 12.5H3.5V10z"/></svg>';
+const ICON_REPLY = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4 2 8l4 4"/><path d="M2 8h8a4 4 0 0 1 4 4"/></svg>';
+const ICON_FWD = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4l4 4-4 4"/><path d="M14 8H6a4 4 0 0 0-4 4"/></svg>';
+const ICON_CLIP = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M13 7.5 8 12.5a3.2 3.2 0 0 1-4.5-4.5l5.5-5.5a2.1 2.1 0 0 1 3 3L6.5 11a1 1 0 0 1-1.5-1.5L10 4.5"/></svg>';
+function addMail(m, opts = {}) {
+  const msg = Object.assign({ id: 'm' + (++MAIL.seq), box: 'inbox', unread: true, att: [], to: ['me'], time: 'Today' }, m);
+  MAIL.msgs.unshift(msg);
+  if (opts.select) { MAIL.box = msg.box; MAIL.sel = msg.id; msg.unread = false; if (MAIL.mode === 'compose' && !opts.keepCompose) MAIL.mode = 'read'; }
+  msg.fresh = !!opts.fresh;
+  return msg;
+}
+function renderMail() {
+  const list = MAIL.msgs.filter(m => m.box === MAIL.box);
+  const sel = MAIL.msgs.find(m => m.id === MAIL.sel);
+  const canReply = MAIL.mode === 'read' && sel && sel.box === 'inbox';
+  mailApp.innerHTML = `<div class="apptitle"><span class="dots"><i></i><i></i><i></i></span><span class="tname">Mail</span><span style="width:50px"></span></div>
+    <div class="atool"><button class="tb" data-m="new">${ICON_NEW}New message</button><button class="tb" data-m="reply" ${canReply ? '' : 'disabled'}>${ICON_REPLY}Reply</button><button class="tb" data-m="fwd" ${canReply ? '' : 'disabled'}>${ICON_FWD}Forward</button></div>
+    <div class="mbox"><button class="mtab${MAIL.box === 'inbox' ? ' on' : ''}" data-box="inbox">Inbox${MAIL.msgs.some(m => m.box === 'inbox' && m.unread) ? ` (${MAIL.msgs.filter(m => m.box === 'inbox' && m.unread).length})` : ''}</button><button class="mtab${MAIL.box === 'sent' ? ' on' : ''}" data-box="sent">Sent</button></div>
+    <div class="mlist">${list.map(m => { const p = PEOPLE[m.box === 'sent' ? m.to[0] : m.from] || { name: 'Unknown' }; return `<div class="mrow${m.unread ? '' : ' read'}${m.id === MAIL.sel && MAIL.mode === 'read' ? ' sel' : ''}${m.fresh ? ' arrive' : ''}" data-msg="${m.id}"><span>${m.unread ? '<span class="dot"></span>' : ''}</span><span class="fr">${m.box === 'sent' ? 'To: ' : ''}${esc(p.name)}</span><span class="sj">${esc(m.subject)}</span><span>${m.att.length ? ICON_CLIP : ''}</span><span class="dt">${esc(m.time)}</span></div>`; }).join('') || '<div class="emptypane">No messages.</div>'}</div>
+    <div class="mpane">${MAIL.mode === 'compose' ? composeHTML() : sel ? readHTML(sel) : '<div class="emptypane">Select a message to read it.</div>'}</div>`;
+  MAIL.msgs.forEach(m => { m.fresh = false; });
+  if (MAIL.mode === 'compose') wireCompose();
+}
+function readHTML(m) {
+  const p = PEOPLE[m.box === 'sent' ? 'me' : m.from] || { name: 'You', email: 'you@mail.example', color: '#3E4656', i: 'Y' };
+  const me = { name: 'You', email: 'you@mail.example', color: '#3E4656', i: 'Y' };
+  const who = m.box === 'sent' ? me : p;
+  const toTxt = m.box === 'sent' ? m.to.map(k => PEOPLE[k] ? PEOPLE[k].name : k).join(', ') : 'you';
+  return `<div class="mhead"><span class="avatar sm" style="background:${who.color}">${who.i}</span><div class="from"><b>${esc(who.name)}</b><span>${esc(who.email)}, to ${esc(toTxt)}</span></div></div>
+    <h3>${esc(m.subject)}</h3><div class="body">${esc(m.body)}</div>
+    ${m.att.length ? `<div class="atts"><h4><span>${m.att.length} attachment${m.att.length > 1 ? 's' : ''}</span>${m.att.length > 1 && m.box === 'inbox' ? '<button class="tb" data-a="saveall">Save All…</button>' : ''}</h4>${m.att.map((a, i) => { const t = a.type || extOf(a.name); return `<div class="att" data-att="${i}">${iconFor(t)}<div class="an"><b>${esc(a.name)}</b><span>${KIND[t] || ''}, ${fmtSize(a.size || sizeFor(t, a.content || ''))}</span></div><div class="ab"><button class="tb" data-a="preview" title="Preview without saving">Preview</button>${m.box === 'inbox' ? '<button class="tb" data-a="download" title="Download to your Downloads folder">Download</button><button class="tb" data-a="saveas" title="Choose a name and place">Save as…</button>' : ''}</div></div>`; }).join('')}</div>` : ''}`;
+}
+function composeHTML() {
+  const d = MAIL.draft;
+  return `<div class="compose"><div class="crow"><label>To:</label><div class="rchips">${d.to.map(k => `<span class="rchip">${esc(PEOPLE[k].name)}<button data-rm="${k}" aria-label="Remove ${esc(PEOPLE[k].name)}">×</button></span>`).join('')}<input id="toInput" autocomplete="off" placeholder="${d.to.length ? '' : 'Type a name'}" aria-label="To"></div></div>
+    <div class="crow"><label>Subject:</label><input id="subjInput" value="${esc(d.subject)}" autocomplete="off"></div>
+    <textarea id="bodyInput" placeholder="Write your message">${esc(d.body)}</textarea>
+    <div class="catts">${d.att.map((a, i) => `<span class="catt">${iconFor(a.type || extOf(a.name))}${esc(a.name)}<button data-ra="${i}" aria-label="Remove attachment">×</button></span>`).join('')}</div>
+    <div class="cactions"><button class="tb primary" data-c="send">Send</button><button class="tb" data-c="attach">${ICON_CLIP}Attach</button><button class="tb" data-c="discard" style="margin-left:auto">Discard</button></div></div>`;
+}
+function wireCompose() {
+  const d = MAIL.draft, to = $('#toInput'), subj = $('#subjInput'), body = $('#bodyInput');
+  let typedTo = false, typedSubj = false, typedBody = false, hot = 0, sugg = null;
+  const matches = () => { const q = norm(to.value); if (!q) return []; return Object.keys(PEOPLE).filter(k => !d.to.includes(k) && (norm(PEOPLE[k].name).includes(q) || norm(PEOPLE[k].email).includes(q))); };
+  const showSugg = () => {
+    if (sugg) sugg.remove(); sugg = null;
+    const ms = matches(); if (!ms.length) return;
+    sugg = el('div', 'sugg', ms.map((k, i) => `<div data-k="${k}" class="${i === hot ? 'hot' : ''}">${esc(PEOPLE[k].name)} <span>${esc(PEOPLE[k].email)}</span></div>`).join(''));
+    to.closest('.crow').appendChild(sugg);
+    sugg.addEventListener('pointerdown', e => { const it = e.target.closest('[data-k]'); if (!it) return; e.preventDefault(); pickTo(it.dataset.k); });
+  };
+  const pickTo = k => { stroke(); d.to.push(k); renderMail(); setTimeout(() => { const t = $('#toInput'); if (t) t.focus(); }, 0); };
+  to.addEventListener('focus', () => { typedTo = false; });
+  to.addEventListener('input', () => { if (!typedTo && to.value.trim()) { typedTo = true; stroke(); } hot = 0; showSugg(); });
+  to.addEventListener('keydown', e => {
+    const ms = matches();
+    if (e.key === 'ArrowDown' && ms.length) { e.preventDefault(); hot = (hot + 1) % ms.length; showSugg(); }
+    else if (e.key === 'ArrowUp' && ms.length) { e.preventDefault(); hot = (hot - 1 + ms.length) % ms.length; showSugg(); }
+    else if ((e.key === 'Enter' || e.key === 'Tab') && ms.length) { e.preventDefault(); pickTo(ms[hot] || ms[0]); }
+    else if (e.key === 'Backspace' && !to.value && d.to.length) { d.to.pop(); renderMail(); setTimeout(() => { const t = $('#toInput'); if (t) t.focus(); }, 0); }
+  });
+  to.addEventListener('blur', () => setTimeout(() => { if (sugg) { sugg.remove(); sugg = null; } }, 150));
+  subj.addEventListener('focus', () => { typedSubj = false; });
+  subj.addEventListener('input', () => { if (!typedSubj) { typedSubj = true; stroke(); } d.subject = subj.value; });
+  body.addEventListener('focus', () => { typedBody = false; });
+  body.addEventListener('input', () => { if (!typedBody) { typedBody = true; stroke(); } d.body = body.value; });
+}
+mailApp.addEventListener('click', e => {
+  const t = e.target;
+  const mb = t.closest('[data-m]');
+  if (mb && !mb.disabled) {
+    const a = mb.dataset.m, sel = MAIL.msgs.find(m => m.id === MAIL.sel);
+    stroke();
+    if (a === 'new') MAIL.draft = { to: [], subject: '', body: '', att: [], kind: 'new' };
+    else if (a === 'reply') MAIL.draft = { to: [sel.from], subject: 'Re: ' + sel.subject.replace(/^Re: /, ''), body: '', att: [], kind: 'reply', of: sel.id };
+    else if (a === 'fwd') MAIL.draft = { to: [], subject: 'Fwd: ' + sel.subject, body: '', att: sel.att.map(x => Object.assign({}, x)), kind: 'fwd', of: sel.id };
+    MAIL.mode = 'compose'; renderMail();
+    setTimeout(() => { const f = a === 'reply' ? $('#bodyInput') : $('#toInput'); if (f) f.focus(); }, 30);
+    return;
+  }
+  const tab = t.closest('[data-box]');
+  if (tab) { if (MAIL.box !== tab.dataset.box) { stroke(); MAIL.box = tab.dataset.box; if (MAIL.mode === 'read') MAIL.sel = null; renderMail(); } return; }
+  const row = t.closest('[data-msg]');
+  if (row) {
+    if (MAIL.mode === 'compose') { note('You’re writing a message. Send it or press Discard first.', 'tip'); return; }
+    if (MAIL.sel !== row.dataset.msg) stroke();
+    MAIL.sel = row.dataset.msg; const m = MAIL.msgs.find(x => x.id === MAIL.sel); m.unread = false; renderMail(); return;
+  }
+  const ab = t.closest('[data-a]');
+  if (ab) {
+    const m = MAIL.msgs.find(x => x.id === MAIL.sel); if (!m) return;
+    const a = ab.dataset.a;
+    if (a === 'saveall') { stroke(); saveAllAttachments(m); return; }
+    const att = m.att[+ab.closest('[data-att]').dataset.att];
+    stroke();
+    if (a === 'preview') quickLook(mailApp, att);
+    else if (a === 'download') downloadAttachment(att);
+    else if (a === 'saveas') saveAttachment(att);
+    return;
+  }
+  const rm = t.closest('[data-rm]'); if (rm) { MAIL.draft.to = MAIL.draft.to.filter(k => k !== rm.dataset.rm); renderMail(); return; }
+  const ra = t.closest('[data-ra]'); if (ra) { stroke(); MAIL.draft.att.splice(+ra.dataset.ra, 1); renderMail(); return; }
+  const cb = t.closest('[data-c]');
+  if (cb) {
+    const a = cb.dataset.c;
+    if (a === 'attach') { stroke(); openDialog(mailApp, { title: 'Choose files to attach', button: 'Attach', multi: true, onChoose: ids => { ids.forEach(id => { const n = node(id); if (!MAIL.draft.att.some(x => x.fileId === id)) MAIL.draft.att.push({ name: n.name, type: n.type, size: n.size, content: n.content, subject: n.subject, fileId: id }); touch(id); }); renderMail(); toast(mailApp, `Attached ${ids.length > 1 ? ids.length + ' files' : '“' + esc(node(ids[0]).name) + '”'}`); } }); }
+    else if (a === 'discard') { stroke(); MAIL.mode = 'read'; MAIL.draft = null; renderMail(); }
+    else if (a === 'send') sendDraft();
+  }
+});
+mailApp.addEventListener('contextmenu', e => {
+  const at = e.target.closest('[data-att]'); if (!at) return;
+  e.preventDefault();
+  const m = MAIL.msgs.find(x => x.id === MAIL.sel); if (!m || m.box !== 'inbox') return;
+  const att = m.att[+at.dataset.att];
+  showMenu(e.clientX, e.clientY, [{ label: 'Preview', act: () => { stroke(); quickLook(mailApp, att); } }, { label: 'Download', act: () => { stroke(); downloadAttachment(att); } }, { label: 'Save Attachment…', act: () => { stroke(); saveAttachment(att); } }]);
+});
+mailApp.addEventListener('dblclick', e => { const at = e.target.closest('.att'); if (!at || e.target.closest('button')) return; const m = MAIL.msgs.find(x => x.id === MAIL.sel); if (m) quickLook(mailApp, m.att[+at.dataset.att]); });
+function downloadAttachment(att) {
+  const name = uniqueDownloadName(att.name);
+  const id = writeFile(byPath('Downloads'), name, att);
+  sfx.saved();
+  toast(mailApp, `Downloaded “${esc(name)}” to <b>Downloads</b>`);
+  if (name !== att.name) note(`There was already a ${tok(att.name)} in Downloads, so this copy is called ${tok(name)}. That’s where those “(1)” names come from.`, 'tip');
+  Game.event({ type: 'save', ids: [id], via: 'download' });
+}
+function saveAttachment(att) {
+  const t = att.type || extOf(att.name);
+  saveDialog(mailApp, { title: `Save attachment “${att.name}”`, name: baseName(att.name), ext: t, onSave: (dest, filename) => {
+    const id = writeFile(dest, filename, att); sfx.saved();
+    toast(mailApp, `Saved “${esc(filename)}” in <b>${esc(pathText(dest))}</b>`);
+    Game.event({ type: 'save', ids: [id], via: 'saveas' });
+  } });
+}
+function saveAllAttachments(m) {
+  saveDialog(mailApp, { title: `Choose a folder for ${m.att.length} attachments`, folderOnly: true, button: 'Save', files: m.att.map(a => a.name), onSave: dest => {
+    const ids = m.att.map(a => writeFile(dest, a.name, a)); sfx.saved();
+    toast(mailApp, `Saved ${ids.length} files in <b>${esc(pathText(dest))}</b>`);
+    Game.event({ type: 'save', ids, via: 'saveall' });
+  } });
+}
+function sendDraft() {
+  const d = MAIL.draft;
+  stroke();
+  if (!d.to.length) { note('Add someone in the To: field first. Type a name and pick it from the list.', 'slip'); sfx.slip(); const t = $('#toInput'); if (t) t.focus(); return; }
+  const verdict = Game.beforeSend(d);
+  if (verdict && !verdict.ok) { note(verdict.msg, 'slip'); sfx.slip(); shakeCard(); return; }
+  addMail({ box: 'sent', from: 'me', to: d.to.slice(), subject: d.subject || '(no subject)', body: d.body, att: d.att.slice(), unread: false, time: 'Just now' });
+  MAIL.mode = 'read'; MAIL.draft = null; MAIL.box = 'inbox'; MAIL.sel = null;
+  sfx.whoosh(); renderMail(); toast(mailApp, 'Sent');
+  Game.event({ type: 'sent', draft: d, verdict });
+}
+
+/* ================= Writer ================= */
+const writerApp = $('#writerApp');
+const DOC = { fileId: null, name: 'Untitled', content: '', dirty: false };
+function docTitle() { return DOC.fileId && FS.nodes.has(DOC.fileId) ? node(DOC.fileId).name : 'Untitled'; }
+function renderWriter() {
+  const where = DOC.fileId && FS.nodes.has(DOC.fileId) ? `Saved in ${pathText(node(DOC.fileId).parent)}` : 'Not saved yet';
+  writerApp.innerHTML = `<div class="apptitle"><span class="dots"><i></i><i></i><i></i></span><span class="tname">${esc(docTitle())}${DOC.dirty ? ' <span class="edited">— Edited</span>' : ''}</span><span style="width:50px"></span></div>
+    <div class="atool"><button class="tb" data-w="file">File ▾</button><span class="wstatus">${esc(where)}${DOC.dirty && DOC.fileId ? ', with unsaved changes' : ''}</span></div>
+    <div class="wbody"><textarea class="wpage" aria-label="Document" spellcheck="false">${esc(DOC.content)}</textarea></div>`;
+  const ta = writerApp.querySelector('.wpage');
+  let typed = false;
+  ta.addEventListener('focus', () => { typed = false; });
+  ta.addEventListener('input', () => {
+    if (!typed) { typed = true; stroke(); }
+    DOC.content = ta.value;
+    if (!DOC.dirty) { DOC.dirty = true; updateWriterChrome(); }
+  });
+}
+function updateWriterChrome() {
+  const t = writerApp.querySelector('.tname'); if (t) t.innerHTML = `${esc(docTitle())}${DOC.dirty ? ' <span class="edited">— Edited</span>' : ''}`;
+  const s = writerApp.querySelector('.wstatus'); if (s) s.textContent = (DOC.fileId && FS.nodes.has(DOC.fileId) ? `Saved in ${pathText(node(DOC.fileId).parent)}` : 'Not saved yet') + (DOC.dirty && DOC.fileId ? ', with unsaved changes' : '');
+}
+function writerLoad(o) { Object.assign(DOC, { fileId: null, name: 'Untitled', content: '', dirty: false }, o); renderWriter(); }
+writerApp.addEventListener('click', e => {
+  const b = e.target.closest('[data-w=file]'); if (!b) return;
+  const r = b.getBoundingClientRect();
+  showMenu(r.left, r.bottom + 4, [
+    { label: 'New', id: 'new', act: () => { stroke(); writerNew(); } },
+    { label: 'Open…', id: 'open', act: () => { stroke(); writerOpen(); } },
+    '-',
+    { label: 'Save', id: 'save', key: MOD + 'S', act: () => { stroke(); writerSave(); } },
+    { label: 'Save As…', id: 'saveas', act: () => { stroke(); writerSaveAs(); } },
+    { label: 'Export as PDF…', id: 'pdf', act: () => { stroke(); writerExport(); } }
+  ]);
+});
+function afterDocSave(id, how) {
+  DOC.fileId = id; DOC.dirty = false;
+  renderWriter(); sfx.saved();
+  toast(writerApp, `${how} “${esc(node(id).name)}” in <b>${esc(pathText(node(id).parent))}</b>`);
+  Game.event({ type: 'save', ids: [id], via: 'writer' });
+}
+function writerSave() {
+  if (DOC.fileId && FS.nodes.has(DOC.fileId)) {
+    const n = node(DOC.fileId); n.content = DOC.content; touch(DOC.fileId);
+    afterDocSave(DOC.fileId, 'Saved changes to');
+    return;
+  }
+  saveDialog(writerApp, { title: 'Save this document', name: 'Untitled', ext: 'docx', format: 'Word document (.docx)', onSave: (dest, fn) => afterDocSave(writeFile(dest, fn, { content: DOC.content }), 'Saved') });
+}
+function writerSaveAs() {
+  const start = DOC.fileId && FS.nodes.has(DOC.fileId) ? node(DOC.fileId).parent : null;
+  saveDialog(writerApp, { title: 'Save a copy with a new name or place', name: baseName(docTitle()), ext: 'docx', format: 'Word document (.docx)', start, onSave: (dest, fn) => afterDocSave(writeFile(dest, fn, { content: DOC.content }), 'Saved a copy as') });
+}
+function writerExport() {
+  const start = DOC.fileId && FS.nodes.has(DOC.fileId) ? node(DOC.fileId).parent : null;
+  saveDialog(writerApp, { title: 'Export as PDF', name: baseName(docTitle()), ext: 'pdf', format: 'PDF (.pdf)', button: 'Export', start, onSave: (dest, fn) => {
+    const id = writeFile(dest, fn, { content: DOC.content }); sfx.saved();
+    toast(writerApp, `Exported “${esc(fn)}” to <b>${esc(pathText(dest))}</b>. Your document is still open as ${esc(docTitle())}.`);
+    Game.event({ type: 'save', ids: [id], via: 'export' });
+  } });
+}
+function writerNew() {
+  if (DOC.dirty) {
+    confirmSheet(writerApp, `Do you want to save the changes you made to “${esc(docTitle())}”? <div class="keys" style="font-weight:400">If you don’t save, your changes will be lost.</div>`, [
+      { label: 'Don’t Save', act: () => writerLoad({}) },
+      { label: 'Cancel', act: () => {} },
+      { label: 'Save', primary: true, act: () => writerSave() }
+    ]);
+    return;
+  }
+  writerLoad({}); setTimeout(() => writerApp.querySelector('.wpage').focus(), 30);
+}
+function writerOpen() {
+  const go = () => openDialog(writerApp, { title: 'Open a document', button: 'Open', filter: n => n.type === 'docx' || n.type === 'txt', onChoose: ids => {
+    const n = node(ids[0]); touch(ids[0]);
+    writerLoad({ fileId: ids[0], content: n.content });
+    toast(writerApp, `Opened “${esc(n.name)}” from <b>${esc(pathText(n.parent))}</b>`);
+  } });
+  if (DOC.dirty) { confirmSheet(writerApp, `Save changes to “${esc(docTitle())}” first?`, [{ label: 'Don’t Save', act: go }, { label: 'Cancel', act: () => {} }, { label: 'Save', primary: true, act: writerSave }]); return; }
+  go();
+}
+document.addEventListener('keydown', e => {
+  if ($('#game').hidden || !$('#overlay').hidden) return;
+  if (e.key === 'Escape') { closeMenu(); document.querySelectorAll('.ql').forEach(q => q.remove()); return; }
+  if (modDown(e) && e.key.toLowerCase() === 's') { e.preventDefault(); if (sheet) return; stroke(); writerSave(); }
+});
+
+/* ================= the week ================= */
+const DRAFT = 'Open house shopping list\n\n- Name tags\n- Coffee and pan dulce\n- Sign-in sheet\n- Tablecloths\n- Extension cord';
+const ATT = {
+  posole: { name: 'posole.docx', type: 'docx', content: 'Posole. Soak dried posole overnight. Simmer with red chile pods, pork, oregano, and garlic until the kernels bloom.' },
+  form: { name: 'form-8879.pdf', type: 'pdf', content: 'Form 8879, e-file signature authorization. Please sign and send back.' },
+  photos: [{ name: 'IMG_5101.jpg', type: 'jpg', subject: 'Sunflowers' }, { name: 'IMG_5102.jpg', type: 'jpg', subject: 'Chile ristra' }, { name: 'IMG_5103.jpg', type: 'jpg', subject: 'Tomatoes' }],
+  lease: { name: 'lease.pdf', type: 'pdf', content: 'Lease 2026–2027 (corrected). Rent $975 per month. Pets allowed with a deposit.' },
+  syllabus: { name: 'syllabus.pdf', type: 'pdf', content: 'BIOL 1140 syllabus. Labs every Thursday. Late work loses 10 percent per day.' }
+};
+const has = (p, n) => { try { return !!findIn(p, n); } catch (e) { return false; } };
+const attNames = d => d.att.map(a => norm(a.name));
+function sendCheck(d, who, wantFn, wrongFn) {
+  if (!d.to.includes(who)) return { ok: false, msg: `This should go to ${PEOPLE[who].name}. ${d.to.length ? 'Remove ' + esc(PEOPLE[d.to[0]].name) + ' and add' : 'Add'} ${PEOPLE[who].name} in the To: field.` };
+  const names = attNames(d);
+  if (!names.length) return { ok: false, msg: 'There’s no attachment yet. Click Attach and choose the file.' };
+  const r = wantFn(names);
+  if (r === true) return { ok: true };
+  return { ok: false, msg: (wrongFn && wrongFn(names)) || r || 'That’s not the file they asked for. Remove it with × and attach the right one.' };
+}
+const DAYS = [
+  { name: 'Monday', title: 'Saving your work', blurb: 'The Save dialog, choosing a place, saving attachments.',
+    how: `<p>When you save something new, the <b>Save dialog</b> asks two questions: what to call it, and where to put it. Type the name, then check <b>Where</b>. The small arrow button next to it opens a full view of your folders.</p><p>Attachments in an email have two buttons. <b>Download</b> drops the file straight into your Downloads folder. <b>Save as…</b> lets you name it and pick the place.</p>`,
+    keys: `<kbd>${MOD}</kbd>-<kbd>S</kbd> saves in Writer. The toast at the bottom of a window always tells you where a file went.`,
+    tasks: [
+      { who: 'lucero', subject: 'Open house list', text: `I started a shopping list for the open house in Writer. Please save it as ${tok('Open house list')} in ${tok('Documents')} › ${tok('Events')}.`, par: 5,
+        setup: () => writerLoad({ content: DRAFT, dirty: true }),
+        check: () => { const ok = has('Documents/Events', 'Open house list.docx'); return { done: ok, value: ok ? 1 : 0, label: ok ? 'Saved in Events' : 'Not saved in Events yet' }; },
+        onSave: (n, via) => (norm(baseName(n.name)) === 'open house list' && pathText(n.parent) !== 'Documents › Events') ? `That saved it in ${esc(pathText(n.parent))}. She asked for Documents › Events. Use File › Save As… to save it again in the right place.` : (via === 'writer' && pathText(n.parent) === 'Documents › Events' && norm(baseName(n.name)) !== 'open house list') ? `Right place, but it’s named ${tok(n.name)}. Use Save As… and name it Open house list.` : null,
+        ideal: () => { writeFile(byPath('Documents/Events'), 'Open house list.docx', { content: DRAFT }); rememberFolder(byPath('Documents/Events')); UI.expanded = true; },
+        hints: [{ t: `Open the File menu in Writer and choose Save, or press ${MOD}-S.`, spot: '#writerApp [data-w=file]' }, { t: 'Type Open house list in the Save As box. Then click the small arrow button next to Where to see all your folders.', spot: '.sheet .expand' }, { t: 'The dialog is already showing Documents. Double-click Events, then click Save.', spot: '.sheet .blist' }] },
+      { who: 'rosa', subject: 'My posole recipe', text: `Here’s my posole recipe for you to keep. Please save it in ${tok('Documents')} › ${tok('Personal')}, not just Downloads.`, att: [ATT.posole], par: 4,
+        check: () => { const ok = has('Documents/Personal', 'posole.docx'); return { done: ok, value: ok ? 1 : 0, label: ok ? 'Saved in Personal' : 'Not in Personal yet' }; },
+        onSave: (n, via) => via === 'download' ? 'Download always puts files in Downloads. To choose the place, click Save as… on the attachment.' : (norm(n.name).startsWith('posole') && pathText(n.parent) !== 'Documents › Personal') ? `That went to ${esc(pathText(n.parent))}. She asked for Documents › Personal.` : null,
+        ideal: () => { writeFile(byPath('Documents/Personal'), 'posole.docx', ATT.posole); rememberFolder(byPath('Documents/Personal')); },
+        hints: [{ t: 'In the email, click Save as… on the posole.docx attachment.', spot: '#mailApp [data-a=saveas]' }, { t: 'Open the Where menu and pick Documents.', spot: '.sheet [data-s=where]' }, { t: 'Double-click Personal, then click Save.', spot: '.sheet .blist' }] },
+      { who: 'baca', subject: 'Form to sign later', text: `Here’s form 8879. No need to file it anywhere special. Just download it for now, and I’ll ask for it back later this week.`, att: [ATT.form], par: 1,
+        check: () => { const ok = has('Downloads', 'form-8879.pdf'); return { done: ok, value: ok ? 1 : 0, label: ok ? 'In Downloads' : 'Not downloaded yet' }; },
+        ideal: () => writeFile(byPath('Downloads'), 'form-8879.pdf', ATT.form),
+        after: 'It’s in Downloads now. Remember that, because Mr. Baca will be back.',
+        hints: [{ t: 'Click Download on the attachment.', spot: '#mailApp [data-a=download]' }] }
+    ] },
+  { name: 'Tuesday', title: 'Save, Save As, PDF', blurb: 'Saving changes, making copies, exporting PDFs.',
+    how: `<p>Once a document has a name, <b>Save</b> just updates that same file. No dialog appears. <b>Save As…</b> makes a separate copy with a new name or place. <b>Export as PDF…</b> makes a PDF version that anyone can open, and your original stays as it is.</p>`,
+    keys: `<kbd>${MOD}</kbd>-<kbd>S</kbd> saves. The title bar says <b>Edited</b> when there are changes you haven’t saved yet.`,
+    tasks: [
+      { who: 'lucero', subject: 'Add balloons', text: `Can you add ${tok('balloons')} to the open house list and save it?`, par: 4,
+        setup: () => writerLoad({}),
+        check: () => { const f = (() => { try { return findIn('Documents/Events', 'Open house list.docx'); } catch (e) { return null; } })(); const ok = !!f && norm(node(f).content).includes('balloon'); const open = DOC.fileId === f && f; return { done: ok, value: ok ? 1 : open ? (DOC.dirty ? .66 : .33) : 0, label: ok ? 'Saved with balloons' : open ? (DOC.dirty ? 'Edited, not saved yet' : 'Open. Now add balloons') : 'Open the list first' }; },
+        ideal: () => { const f = findIn('Documents/Events', 'Open house list.docx'); node(f).content += '\n- Balloons'; touch(f); },
+        hints: [{ t: 'In Writer, open the File menu and choose Open…', spot: '#writerApp [data-w=file]' }, { t: 'Recents shows files you used lately. Double-click Open house list.', spot: '.sheet .blist' }, { t: `Click at the end of the list, type Balloons, then press ${MOD}-S.`, spot: '#writerApp .wpage' }] },
+      { who: 'lucero', subject: 'PDF please', text: `Great. Now export a ${tok('PDF')} copy into the same folder, so anyone can open it.`, par: 2,
+        check: () => { const ok = has('Documents/Events', 'Open house list.pdf'); return { done: ok, value: ok ? 1 : 0, label: ok ? 'PDF saved' : 'No PDF yet' }; },
+        onSave: n => n.type === 'pdf' && pathText(n.parent) !== 'Documents › Events' ? `The PDF went to ${esc(pathText(n.parent))}. She wanted it next to the list, in Events.` : n.type === 'docx' && norm(baseName(n.name)) !== 'open house list' ? 'That made a Word copy. Use File › Export as PDF… instead.' : null,
+        ideal: () => { const f = findIn('Documents/Events', 'Open house list.docx'); writeFile(byPath('Documents/Events'), 'Open house list.pdf', { content: node(f).content }); },
+        hints: [{ t: 'Open the File menu in Writer and choose Export as PDF…', spot: '#writerApp [data-w=file]' }, { t: 'The name and place are already filled in. Click Export.', spot: '.sheet [data-s=save]' }] },
+      { who: 'lucero', subject: 'Send it over', text: `Please email me the ${tok('PDF')}.`, par: 4, send: true,
+        beforeSend: d => sendCheck(d, 'lucero', n => n.includes('open house list.pdf') || null, n => n.includes('open house list.docx') ? 'You attached the Word document. She asked for the PDF. Remove it with × and attach Open house list.pdf.' : null),
+        ideal: () => {},
+        hints: [{ t: 'Click Reply on her email.', spot: '#mailApp [data-m=reply]' }, { t: 'Click Attach. Recents will show the PDF you just made.', spot: '#mailApp [data-c=attach]' }, { t: 'Double-click Open house list.pdf, then click Send.', spot: '.sheet .blist' }] },
+      { who: 'danny', subject: 'My own copy?', text: `Can I have my own copy of the list to change? Save a copy named ${tok('Open house list for Danny')} in the same folder, so yours stays the same.`, par: 3,
+        setup: () => { if (!(DOC.fileId && FS.nodes.has(DOC.fileId) && norm(node(DOC.fileId).name) === 'open house list.docx')) { const f = findIn('Documents/Events', 'Open house list.docx'); writerLoad({ fileId: f, content: node(f).content }); } },
+        check: () => { const a = has('Documents/Events', 'Open house list for Danny.docx'), b = has('Documents/Events', 'Open house list.docx'); return { done: a && b, value: a ? 1 : 0, label: a ? 'Copy saved' : 'No copy yet' }; },
+        ideal: () => { const f = findIn('Documents/Events', 'Open house list.docx'); writeFile(byPath('Documents/Events'), 'Open house list for Danny.docx', { content: node(f).content }); },
+        hints: [{ t: 'Open the File menu and choose Save As…', spot: '#writerApp [data-w=file]' }, { t: 'Type Open house list for Danny and click Save. The folder is already Events.', spot: '.sheet #svName' }] }
+    ] },
+  { name: 'Wednesday', title: 'Attachments coming in', blurb: 'Save All, replacing a file, forwarding.',
+    how: `<p>When an email has several attachments, <b>Save All…</b> puts them in one folder at once. If a file with the same name is already there, you’ll be asked whether to <b>Replace</b> it. Replacing overwrites the old one, which is exactly right when someone sends a corrected version.</p><p><b>Forward</b> sends an email, attachments and all, on to someone else.</p>`,
+    keys: 'Preview lets you look at an attachment without saving it anywhere.',
+    tasks: [
+      { who: 'abuelo', subject: 'Garden photos', text: `Three photos from the garden! Please save all three in ${tok('Pictures')} › ${tok('Garden')}.`, att: ATT.photos, par: 4,
+        check: () => { const k = ATT.photos.filter(p => has('Pictures/Garden', p.name)).length; return { done: k === 3, value: k / 3, label: `${k} of 3 in Garden` }; },
+        onSave: (n, via) => via === 'download' ? 'That one went to Downloads. Save All… puts all three in the folder you choose.' : (n.type === 'jpg' && pathText(n.parent) !== 'Pictures › Garden') ? `Those went to ${esc(pathText(n.parent))}. He asked for Pictures › Garden.` : null,
+        ideal: () => { ATT.photos.forEach(p => writeFile(byPath('Pictures/Garden'), p.name, p)); rememberFolder(byPath('Pictures/Garden')); },
+        hints: [{ t: 'Click Save All… above the attachments.', spot: '#mailApp [data-a=saveall]' }, { t: 'Click Pictures in the sidebar, then double-click Garden.', spot: '.sheet [data-sname=Pictures]' }, { t: 'Click Save.', spot: '.sheet [data-s=save]' }] },
+      { who: 'romero', subject: 'Corrected lease', text: `I made a mistake on your lease. Here’s the corrected ${tok('lease.pdf')}. Save it in ${tok('Documents')} › ${tok('Personal')} and replace the old one.`, att: [ATT.lease], par: 5,
+        check: () => { let f = null; try { f = findIn('Documents/Personal', 'lease.pdf'); } catch (e) {} const ok = !!f && node(f).content.includes('2026–2027'); return { done: ok, value: ok ? 1 : 0, label: ok ? 'Old lease replaced' : 'Old lease still there' }; },
+        onSave: (n, via) => via === 'download' ? `That went to Downloads as ${tok(n.name)}. Use Save as… to put it in Personal.` : (n.name !== 'lease.pdf' && norm(n.name).startsWith('lease') && pathText(n.parent) === 'Documents › Personal') ? 'Now there are two leases in Personal. Save it as exactly lease.pdf and choose Replace.' : null,
+        ideal: () => writeFile(byPath('Documents/Personal'), 'lease.pdf', ATT.lease),
+        hints: [{ t: 'Click Save as… on lease.pdf.', spot: '#mailApp [data-a=saveas]' }, { t: 'Click Documents in the sidebar, then double-click Personal, then Save.', spot: '.sheet [data-sname=Documents]' }, { t: 'When it asks, choose Replace. The corrected lease should win.', spot: '.sheet [data-s=save]' }] },
+      { who: 'danny', subject: 'Syllabus for Tía', text: `Tía Rosa wants to see my biology syllabus. Can you ${tok('forward')} her this email? The attachment goes along with it.`, att: [ATT.syllabus], par: 4, send: true,
+        beforeSend: d => sendCheck(d, 'rosa', n => n.includes('syllabus.pdf') || 'The syllabus isn’t attached. Forward keeps attachments; Reply doesn’t.'),
+        ideal: () => {},
+        hints: [{ t: 'With Danny’s email open, click Forward.', spot: '#mailApp [data-m=fwd]' }, { t: 'Type Rosa in the To: field and pick Tía Rosa from the list.', spot: '#toInput' }, { t: 'The syllabus is already attached. Click Send.', spot: '#mailApp [data-c=send]' }] }
+    ] },
+  { name: 'Thursday', title: 'Finding what you saved', blurb: 'Send back the things from Monday.',
+    how: `<p>Today people ask for things you saved earlier in the week. In the Attach window, <b>Recents</b> lists files you saved, opened, or downloaded lately. The <b>search box</b> looks through every folder by name.</p><p>If you saved things in sensible places on Monday, today is easy.</p>`,
+    keys: `Hold <kbd>${MOD}</kbd> to choose more than one file in the Attach window.`,
+    tasks: [
+      { who: 'baca', subject: 'Form 8879?', text: `Could you send back the ${tok('form 8879')} I sent you on Monday?`, par: 5, send: true,
+        beforeSend: d => sendCheck(d, 'baca', n => n.some(x => x.startsWith('form-8879')) || null, n => n.some(x => x.startsWith('form-1099')) ? 'That’s form 1099. He wants form 8879, the one you downloaded on Monday.' : null),
+        ideal: () => {},
+        hints: [{ t: 'Click Reply on his email.', spot: '#mailApp [data-m=reply]' }, { t: 'Click Attach. You downloaded it Monday, so look in Downloads.', spot: '#mailApp [data-c=attach]' }, { t: 'Double-click form-8879.pdf, then click Send.', spot: '.sheet [data-sname=Downloads]' }] },
+      { who: 'rosa', subject: 'I lost it!', text: `Ay, I lost my ${tok('posole')} recipe! Can you send me back the copy you saved?`, par: 5, send: true,
+        beforeSend: d => sendCheck(d, 'rosa', n => n.some(x => x.startsWith('posole')) || null),
+        ideal: () => {},
+        hints: [{ t: 'Reply to her email.', spot: '#mailApp [data-m=reply]' }, { t: 'Click Attach, then type posole in the search box.', spot: '#mailApp [data-c=attach]' }, { t: 'Double-click posole.docx, then Send.', spot: '.sheet input[type=search]' }] },
+      { who: 'lucero', subject: 'To the printer', text: `Please email the ${tok('print shop')} both the open house list and the PDF, in one message.`, par: 8, send: true,
+        beforeSend: d => sendCheck(d, 'print', n => (n.includes('open house list.docx') && n.includes('open house list.pdf')) || null, n => n.includes('open house list.pdf') ? 'The PDF is there. Add the Word document too: click Attach again.' : n.includes('open house list.docx') ? 'The Word document is there. Add the PDF too.' : null),
+        ideal: () => {},
+        hints: [{ t: 'Click New message.', spot: '#mailApp [data-m=new]' }, { t: 'Type print in the To: field and pick the Print shop. Then click Attach.', spot: '#toInput' }, { t: `Click Open house list.docx, then hold ${MOD} and click Open house list.pdf. Click Attach, then Send.`, spot: '.sheet .blist' }] }
+    ] },
+  { name: 'Friday', title: 'All together', blurb: 'Write, save, export, and send.',
+    how: '<p>Everything from the week, start to finish. Write something new, save it in the right place, turn it into a PDF, and send it off.</p>',
+    keys: 'Choose New from the File menu for a fresh document.',
+    tasks: [
+      { who: 'rosa', subject: 'A little note?', text: `Will you write me a short thank-you note? Save it as ${tok('Thank you Rosa')} in ${tok('Documents')} › ${tok('Personal')}.`, par: 7,
+        setup: () => { if (DOC.dirty) { DOC.dirty = false; } writerLoad({ fileId: DOC.fileId, content: DOC.content }); },
+        check: () => { let f = null; try { f = findIn('Documents/Personal', 'Thank you Rosa.docx'); } catch (e) {} const ok = !!f && node(f).content.trim().length > 2; return { done: ok, value: ok ? 1 : f ? .5 : 0, label: ok ? 'Saved' : f ? 'Saved, but it’s empty. Type a note and save again' : 'Not saved yet' }; },
+        onSave: n => norm(baseName(n.name)) === 'thank you rosa' && pathText(n.parent) !== 'Documents › Personal' ? `That went to ${esc(pathText(n.parent))}. She asked for Documents › Personal.` : (n.parent && pathText(n.parent) === 'Documents › Events' && norm(n.name).startsWith('open house')) ? 'Careful: that saved the note over the open house list! Undo isn’t possible here, so start a new document with File › New.' : null,
+        ideal: () => writeFile(byPath('Documents/Personal'), 'Thank you Rosa.docx', { content: 'Dear Tía Rosa, thank you for the posole recipe!' }),
+        hints: [{ t: 'In Writer, open the File menu and choose New.', spot: '#writerApp [data-w=file]' }, { t: `Type a short note, then press ${MOD}-S.`, spot: '#writerApp .wpage' }, { t: 'Name it Thank you Rosa, pick Documents › Personal, and click Save.', spot: '.sheet [data-sname=Documents]' }] },
+      { who: 'rosa', subject: 'As a PDF', text: `Send me the note as a ${tok('PDF')}, please. My computer can’t open Word files.`, par: 6, send: true,
+        beforeSend: d => sendCheck(d, 'rosa', n => n.includes('thank you rosa.pdf') || null, n => n.includes('thank you rosa.docx') ? 'That’s the Word file, which she can’t open. Export a PDF first, then attach that.' : null),
+        ideal: () => {},
+        hints: [{ t: 'In Writer, choose File › Export as PDF…, then Export.', spot: '#writerApp [data-w=file]' }, { t: 'Reply to her email and click Attach.', spot: '#mailApp [data-m=reply]' }, { t: 'Double-click Thank you Rosa.pdf in Recents, then Send.', spot: '.sheet .blist' }] },
+      { who: 'lucero', subject: 'Q3 report', text: `Last thing for the week: send me the ${tok('Q3 report')}. It should be in your ${tok('Work')} folder.`, par: 6, send: true,
+        beforeSend: d => sendCheck(d, 'lucero', n => n.includes('report q3.docx') || null),
+        ideal: () => {},
+        after: 'That’s the whole week. Every file went where it belonged, and came back when it was needed.',
+        hints: [{ t: 'Reply to her email, then click Attach.', spot: '#mailApp [data-m=reply]' }, { t: 'Click Documents in the sidebar and double-click Work. Or just search for report.', spot: '.sheet [data-sname=Documents]' }, { t: 'Double-click Report Q3.docx, then Send.', spot: '.sheet .blist' }] }
+    ] }
+];
+
+/* ================= game engine ================= */
+const Game = { active: false, day: 0, ti: -1, task: null, moves: 0, results: [], waiting: false, hintLevel: 0, worldDay: -1, msg: null };
+function stroke() { if (!Game.active || Game.waiting || !Game.task) return; Game.moves++; renderMoves(); }
+const noteEl = $('#note');
+function note(html, tone = 'tip') { noteEl.innerHTML = html; noteEl.className = 'note ' + tone; }
+function starsFor(m, p) { return m <= p ? 3 : m <= p + Math.max(2, Math.ceil(p / 2)) ? 2 : 1; }
+function isUnlocked(i) { return i === 0 || data.settings.unlockAll || !!data.progress['d' + (i - 1)]; }
+function emailFor(t) { return { from: t.who, subject: t.subject, body: t.text.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&'), att: (t.att || []).map(a => Object.assign({}, a)) }; }
+
+function startDay(d) {
+  closeMenu(); closeSheet();
+  const continuing = FS && Game.worldDay === d;
+  if (!continuing) {
+    buildWorld();
+    Object.assign(MAIL, { msgs: [], box: 'inbox', sel: null, mode: 'read', draft: null, seq: 0 });
+    Object.assign(UI, { expanded: false, lastFolder: null, recentFolders: [] });
+    addMail({ from: 'lucero', subject: 'Welcome to the week', body: 'Requests will come in by email this week. Thanks for keeping our files in order!', unread: false, time: 'Fri' });
+    for (let i = 0; i < d; i++) DAYS[i].tasks.forEach(t => { addMail(Object.assign(emailFor(t), { unread: false, time: DAYS[i].name.slice(0, 3) })); t.ideal(); });
+    writerLoad({});
+  }
+  Object.assign(Game, { active: false, day: d, ti: -1, task: null, results: [], waiting: false });
+  MAIL.msgs.forEach(m => { if (m.time === 'Today') m.time = DAYS[Math.max(0, d - 1)].name.slice(0, 3); });
+  $('#menu').hidden = true; $('#game').hidden = false;
+  $('#stitle').textContent = `${DAYS[d].name}: ${DAYS[d].title}`;
+  renderMail(); renderWriter();
+  $('#reqWrap').innerHTML = ''; note('Read the card, then press Start the day.', 'tip');
+  renderDots(); renderQueue();
+  const D = DAYS[d];
+  showCard(`<p class="kicker">${D.name}</p><h2>${D.title}</h2>${D.how}<div class="howbox">${D.keys}</div>
+    <p class="keys">Each request has a <b>par</b>: the number of moves an expert would need. Clicks, menu choices, typing in a box, and buttons each count as one move, and so does a hint. Finish at or under par for three stars.${d > 0 && !continuing ? ' Earlier days have been filled in for you, as if they went perfectly.' : ''}</p>
+    <div class="card-actions"><button class="btn primary" id="goDay">Start</button><button class="btn" id="backMenu">Back to menu</button></div>`);
+  $('#goDay').onclick = () => { hideCard(); Game.active = true; nextTask(); };
+  $('#backMenu').onclick = toMenu;
+  setTimeout(() => { const b = $('#goDay'); if (b) b.focus(); }, 60);
+}
+function nextTask() {
+  Game.ti++;
+  const tasks = DAYS[Game.day].tasks;
+  if (Game.ti >= tasks.length) return dayReport();
+  const t = Game.task = tasks[Game.ti];
+  Object.assign(Game, { moves: 0, hintLevel: 0, waiting: false });
+  closeSheet();
+  if (t.setup) t.setup();
+  Game.msg = addMail(emailFor(t), { select: true, fresh: true });
+  renderMail(); sfx.ding();
+  renderCard(); renderDots(); renderQueue();
+  note(t.send ? 'When you click Send, the email is checked before it goes.' : 'The card checks itself as you go.', 'tip');
+  if (!t.send) updateProgress();
+}
+function renderCard() {
+  const t = Game.task, p = PEOPLE[t.who];
+  $('#reqWrap').innerHTML = `<div class="req" id="req"><div class="who"><span class="avatar" style="background:${p.color}">${p.i}</span><div><span class="sig">${p.name}</span><span class="role">New email: ${esc(t.subject)}</span></div></div>
+    <p class="rtext">${t.text}</p>
+    ${t.send ? '' : '<div class="prog"><span class="pbar"><i style="width:0"></i></span><span class="ptext"></span></div>'}
+    <div class="parline"><span>Par <b>${t.par}</b></span><span class="slots" id="slots"></span><span>Moves <b id="mv">0</b></span></div>
+    <div class="req-actions" id="reqActions"><button class="btn small" id="hintBtn">Hint (+1 move)</button></div></div>`;
+  $('#hintBtn').onclick = hint;
+  renderMoves(); if (!t.send) updateProgress();
+  typeText($('#req .rtext'));
+}
+let typeTimer = null, finishTyping = null;
+function typeText(target) {
+  clearTimeout(typeTimer);
+  if (finishTyping) finishTyping();
+  if (!target) return;
+  target.style.minHeight = target.offsetHeight + 'px';
+  const nodes = [];
+  const walk = n => [...n.childNodes].forEach(c => { if (c.nodeType === 3) { if (c.textContent.length) nodes.push([c, c.textContent]); c.textContent = ''; } else walk(c); });
+  walk(target);
+  const hidden = new Set();
+  nodes.forEach(([n]) => { if (n.parentNode !== target) { n.parentNode.style.display = 'none'; hidden.add(n.parentNode); } });
+  const caret = el('span', 'caret'); target.appendChild(caret);
+  let ni = 0, ci = 0, done = false;
+  const finish = () => { if (done) return; done = true; finishTyping = null; clearTimeout(typeTimer); nodes.forEach(([n, t]) => { n.textContent = t; }); hidden.forEach(p => { p.style.display = ''; }); caret.remove(); };
+  finishTyping = finish;
+  if (reduced) return finish();
+  const card = target.closest('.req'); if (card) card.addEventListener('pointerdown', finish, { once: true });
+  const step = () => {
+    if (done || !target.isConnected) return;
+    if (ni >= nodes.length) return finish();
+    const [n, t] = nodes[ni];
+    if (ci === 0 && n.parentNode !== target) n.parentNode.style.display = '';
+    ci++; n.textContent = t.slice(0, ci); n.parentNode.insertBefore(caret, n.nextSibling);
+    const ch = t[ci - 1];
+    if (ci >= t.length) { ni++; ci = 0; }
+    if (ch !== ' ' && Math.random() < .45) tone(1700 + Math.random() * 500, .012, 'square', .006);
+    typeTimer = setTimeout(step, /[.!?]/.test(ch) ? 260 : /[,:\u203a]/.test(ch) ? 110 : 14 + Math.random() * 18);
+  };
+  typeTimer = setTimeout(step, 280);
+}
+function renderMoves() {
+  const t = Game.task; if (!t) return;
+  const mv = $('#mv'); if (mv) mv.textContent = Game.moves;
+  const s = $('#slots'); if (!s) return;
+  let h = ''; for (let i = 0; i < Math.max(t.par, Game.moves); i++) h += `<span class="slot${i < Game.moves ? (i < t.par ? ' used' : ' over') : ''}"></span>`;
+  s.innerHTML = h;
+}
+function updateProgress() {
+  const t = Game.task; if (!t || t.send) return null;
+  const st = t.check();
+  const bar = $('#req .pbar i'), tx = $('#req .ptext');
+  if (bar) bar.style.width = Math.round(st.value * 100) + '%';
+  if (tx) tx.textContent = st.label;
+  return st;
+}
+function shakeCard() { const c = $('#req'); if (!c) return; c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); }
+Game.beforeSend = d => {
+  const t = Game.task;
+  if (!Game.active || !t || Game.waiting || !t.send) return null;
+  return t.beforeSend(d);
+};
+Game.event = ev => {
+  const t = Game.task;
+  if (!Game.active || !t || Game.waiting) return;
+  if (ev.type === 'sent') {
+    if (t.send && ev.verdict && ev.verdict.ok) complete();
+    else if (!t.send) note('Sent. This request doesn’t need an email, though. Check the card.', 'tip');
+    return;
+  }
+  if (ev.type === 'save') {
+    const st = updateProgress();
+    if (st && st.done) { complete(); return; }
+    if (t.onSave) { const m = t.onSave(node(ev.ids[0]), ev.via); if (m) { note(m, 'slip'); sfx.slip(); shakeCard(); return; } }
+    if (st) note(`Saved. ${esc(st.label)}.`, 'tip');
+  }
+};
+setInterval(() => { if (Game.active && Game.task && !Game.task.send && !Game.waiting) { const st = updateProgress(); if (st && st.done) complete(); } }, 700);
+function complete() {
+  const t = Game.task; Game.waiting = true;
+  if (finishTyping) finishTyping();
+  closeSheet();
+  const stars = starsFor(Game.moves, t.par);
+  Game.results.push({ who: t.who, subject: t.subject, moves: Game.moves, par: t.par, stars });
+  const diff = Game.moves - t.par;
+  $('#reqActions').innerHTML = `<span class="stamp" aria-hidden="true">${t.send ? 'SENT<br>✓' : 'FILED<br>✓'}</span><span class="resline">${diff < 0 ? `${-diff} under par!` : diff === 0 ? 'Right on par.' : `${diff} over par.`} <span class="st">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span></span><button class="btn primary small" id="nextT" style="margin-left:auto">${Game.ti + 1 < DAYS[Game.day].tasks.length ? 'Next email' : 'End the day'}</button>`;
+  $('#nextT').onclick = nextTask;
+  note(t.after || (stars === 3 ? 'Clean and quick.' : stars === 2 ? 'Done. There’s a shorter route; a replay might find it.' : 'Done, the long way around. The hints show the short route.'), stars === 3 || t.after ? 'good' : 'tip');
+  sfx.stamp(); renderDots(); renderQueue();
+}
+function hint() {
+  const t = Game.task; if (!t || Game.waiting) return;
+  const h = t.hints[Math.min(Game.hintLevel, t.hints.length - 1)];
+  Game.hintLevel++; stroke(); sfx.hint();
+  note(`<b>Hint ${Math.min(Game.hintLevel, t.hints.length)} of ${t.hints.length}.</b> ${esc(h.t)}`, 'tip');
+  if (h.spot) document.querySelectorAll(h.spot).forEach(x => { x.classList.remove('spot'); void x.offsetWidth; x.classList.add('spot'); setTimeout(() => x.classList.remove('spot'), 4600); });
+}
+function renderDots() {
+  const tasks = DAYS[Game.day].tasks;
+  $('#rdots').innerHTML = tasks.map((t, i) => { const r = Game.results[i]; return `<span class="rdot${r ? ' s' + r.stars : ''}${i === Game.ti && !Game.waiting ? ' cur' : ''}" title="${PEOPLE[t.who].name}"></span>`; }).join('');
+}
+function renderQueue() {
+  const tasks = DAYS[Game.day].tasks;
+  $('#queue').innerHTML = `<h4>${DAYS[Game.day].name}’s emails</h4>` + tasks.map((t, i) => `<div class="${i < Game.results.length ? 'done' : ''}">${i === Game.ti ? '▸ ' : ''}${PEOPLE[t.who].name}: ${esc(t.subject)}</div>`).join('');
+}
+function dayReport() {
+  Game.active = false; Game.task = null; Game.worldDay = Game.day + 1;
+  const D = DAYS[Game.day];
+  const tm = Game.results.reduce((a, r) => a + r.moves, 0), tp = Game.results.reduce((a, r) => a + r.par, 0);
+  const stars = tm <= tp ? 3 : tm <= Math.ceil(tp * 1.5) ? 2 : 1;
+  const k = 'd' + Game.day, prev = data.progress[k];
+  data.progress[k] = { stars: Math.max(stars, prev ? prev.stars : 0), best: prev ? Math.min(prev.best, tm) : tm };
+  save();
+  const next = DAYS[Game.day + 1];
+  showCard(`<p class="kicker">End of ${D.name}</p><h2>${D.title}</h2>
+    <div class="bigstars">${[0, 1, 2].map(i => `<span class="${i < stars ? '' : 'off'}">★</span>`).join('')}</div>
+    <p>${stars === 3 ? 'At or under par all day. Nothing lost, nothing misfiled.' : stars === 2 ? `Close to par. Finish in ${tp} moves or fewer for the third star.` : 'Everything got done. The hints show the shorter routes.'}</p>
+    <table class="report">${Game.results.map(r => `<tr><td>${PEOPLE[r.who].name}: ${esc(r.subject)}</td><td class="num">${r.moves} moves, par ${r.par}</td><td>${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}</td></tr>`).join('')}<tr><td><b>Total</b></td><td class="num"><b>${tm} moves, par ${tp}</b></td><td></td></tr></table>
+    ${next ? `<p class="keys">${next.name} picks up right where you left off, with the same files and the same inbox.</p>` : '<p class="keys">That’s the whole week.</p>'}
+    <div class="card-actions">${next ? `<button class="btn primary" id="rNext">Next: ${next.name}</button>` : ''}<button class="btn${next ? '' : ' primary'}" id="rAgain">Replay</button><button class="btn" id="rMenu">Menu</button></div>`);
+  if (next) $('#rNext').onclick = () => { hideCard(); startDay(Game.day + 1); };
+  $('#rAgain').onclick = () => { hideCard(); Game.worldDay = -1; startDay(Game.day); };
+  $('#rMenu').onclick = toMenu;
+  sfx.stamp();
+}
+function showCard(h) { $('#card').innerHTML = h; $('#overlay').hidden = false; }
+function hideCard() { $('#overlay').hidden = true; }
+function toMenu() { hideCard(); closeMenu(); closeSheet(); Game.active = false; $('#game').hidden = true; $('#menu').hidden = false; renderMenu(); }
+$('#toMenu').onclick = toMenu;
+function renderMenu() {
+  const total = DAYS.reduce((a, _, i) => a + ((data.progress['d' + i] || {}).stars || 0), 0);
+  const nextIdx = DAYS.findIndex((_, i) => isUnlocked(i) && !data.progress['d' + i]);
+  $('#week').innerHTML = DAYS.map((D, i) => { const pr = data.progress['d' + i], un = isUnlocked(i); return `<button class="daycard${un ? '' : ' locked'}${i === nextIdx ? ' next' : ''}" data-i="${i}"><span class="dn">${D.name}</span><h3>${D.title}</h3><p>${D.blurb}</p><span class="dstars">${pr ? '★'.repeat(pr.stars) + '☆'.repeat(3 - pr.stars) : un ? '' : 'Locked'}</span></button>`; }).join('');
+  $('#week').querySelectorAll('.daycard').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.i; if (isUnlocked(i)) startDay(i); }));
+  $('#menuTotal').textContent = `${total} of ${DAYS.length * 3} stars. Playing the days in order carries your own files through the week.`;
+}
+const sSound = $('#sSound'), sDbl = $('#sDbl'), sUnlock = $('#sUnlock'), dlg = $('#settings');
+$('#openSettings').onclick = () => { sSound.checked = data.settings.sound; sDbl.value = String(data.settings.dbl); if (!sDbl.value) sDbl.value = '450'; sUnlock.checked = data.settings.unlockAll; dlg.showModal(); };
+sSound.onchange = () => { data.settings.sound = sSound.checked; save(); };
+sDbl.onchange = () => { data.settings.dbl = +sDbl.value; save(); };
+sUnlock.onchange = () => { data.settings.unlockAll = sUnlock.checked; save(); renderMenu(); };
+$('#sReset').onclick = () => { if (confirm('Clear all stars?')) { data.progress = {}; save(); renderMenu(); } };
+$('#sClose').onclick = () => dlg.close();
+renderMenu();
+})();
+</script>
+</body>
+</html>

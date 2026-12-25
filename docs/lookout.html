@@ -1,0 +1,1007 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lookout: a web browsing game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#D9DFE7; --clip:#E7EBF0; --paper:#FFFFFF; --ink:#1B2233; --muted:#59627A;
+  --line:rgba(27,34,51,.13); --line-strong:rgba(27,34,51,.32);
+  --navy:#1F3A68; --beacon:#E8A317; --beacon-soft:rgba(232,163,23,.18); --blue:#2B5BB8; --blue-soft:rgba(43,91,184,.12);
+  --red:#C2362B; --green:#2A8556; --gold:#B88A1E; --slip-bg:#FBE7E4; --good-bg:#E2F3EA;
+  --chrome:#E6E9EF; --chrome2:#F4F6F9; --tabon:#FFFFFF; --cline:rgba(27,34,51,.12);
+  --shadow:0 14px 34px -16px rgba(20,25,40,.45); --wshadow:0 18px 42px -18px rgba(20,25,40,.55);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12161C; --clip:#191E26; --paper:#232933; --ink:#E9ECF2; --muted:#A2AABC;
+    --line:rgba(233,236,242,.11); --line-strong:rgba(233,236,242,.3);
+    --navy:#9DB7EA; --beacon:#F2B63C; --beacon-soft:rgba(242,182,60,.16); --blue:#8AA8FF; --blue-soft:rgba(138,168,255,.16);
+    --red:#FF7A6E; --green:#5FD199; --gold:#E2B64E; --slip-bg:rgba(255,122,110,.12); --good-bg:rgba(95,209,153,.12);
+    --chrome:#2A303A; --chrome2:#232833; --tabon:#323946; --cline:rgba(233,236,242,.1);
+    --shadow:0 14px 34px -16px rgba(0,0,0,.7); --wshadow:0 18px 44px -16px rgba(0,0,0,.75);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12161C; --clip:#191E26; --paper:#232933; --ink:#E9ECF2; --muted:#A2AABC;
+  --line:rgba(233,236,242,.11); --line-strong:rgba(233,236,242,.3);
+  --navy:#9DB7EA; --beacon:#F2B63C; --beacon-soft:rgba(242,182,60,.16); --blue:#8AA8FF; --blue-soft:rgba(138,168,255,.16);
+  --red:#FF7A6E; --green:#5FD199; --gold:#E2B64E; --slip-bg:rgba(255,122,110,.12); --good-bg:rgba(95,209,153,.12);
+  --chrome:#2A303A; --chrome2:#232833; --tabon:#323946; --cline:rgba(233,236,242,.1);
+  --shadow:0 14px 34px -16px rgba(0,0,0,.7); --wshadow:0 18px 44px -16px rgba(0,0,0,.75);
+  color-scheme:dark;
+}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--ink);font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+[hidden]{display:none !important}
+button,input{font:inherit;color:inherit}
+.btn{border:1px solid var(--line-strong);background:var(--paper);border-radius:999px;padding:.55em 1.15em;font-weight:700;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn.small{padding:.3em .85em;font-size:14px}
+.btn:focus-visible,.ltab:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.screen{height:100%}
+.tok{display:inline;padding:0 .25em;border-radius:.25em;background:var(--blue-soft);font-weight:700;white-space:nowrap}
+
+/* menu */
+#menu{overflow:auto}
+.menu-wrap{max-width:1080px;margin:0 auto;padding:36px 28px 48px}
+.menu-top{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.menu-top h1{margin:0;font-size:clamp(50px,7.5vw,90px);line-height:.9;letter-spacing:-.03em;display:flex;align-items:center;gap:.15em}
+.menu-top h1 svg{width:.7em;height:.7em}
+.menu-top p{margin:.55em 0 0;color:var(--muted);font-size:19px;max-width:38em}
+.tabrow{margin-top:34px;display:flex;flex-wrap:wrap;gap:26px 10px;align-items:flex-end}
+.ltab{position:relative;background:var(--paper);border:none;border-radius:14px 14px 0 0;padding:16px 18px 18px;text-align:left;cursor:pointer;width:230px;min-height:168px;display:flex;flex-direction:column;gap:5px;box-shadow:var(--shadow);border-bottom:4px solid var(--navy);transition:transform .15s}
+.ltab:hover:not(.locked){transform:translateY(-5px)}
+.ltab .ln{font-size:13px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:6px}
+.ltab .ln i{width:14px;height:14px;border-radius:4px;background:var(--navy);display:inline-block}
+.ltab h3{margin:0;font-size:21px;line-height:1.15}
+.ltab p{margin:0;font-size:14.5px;color:var(--muted)}
+.ltab .lstars{margin-top:auto;color:var(--gold);letter-spacing:2px;font-size:19px}
+.ltab.locked{opacity:.5;cursor:not-allowed}
+.ltab.next{border-bottom-color:var(--beacon);box-shadow:0 0 0 3px var(--beacon),var(--shadow)}
+.menu-foot{margin-top:30px;color:var(--muted)}
+
+/* game shell */
+#game{display:grid;grid-template-rows:auto 1fr;height:100%}
+.hud{display:flex;align-items:center;gap:18px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--clip)}
+.hud .brand{font-weight:700;font-size:20px}
+.hud .stitle{color:var(--muted)}
+.rdots{display:flex;gap:7px;flex:1;justify-content:center}
+.rdot{width:11px;height:11px;border-radius:50%;background:var(--line)}
+.rdot.cur{box-shadow:0 0 0 2px var(--blue);background:var(--paper)}
+.rdot.s3{background:var(--green)} .rdot.s2{background:var(--gold)} .rdot.s1{background:var(--red)}
+.main{display:grid;grid-template-columns:330px minmax(0,1fr);min-height:0}
+.clip{background:var(--clip);border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+.desk{padding:14px;min-height:0;display:flex}
+.req{position:relative;background:var(--paper);border-radius:6px 6px 14px 14px;padding:20px 18px 16px;box-shadow:var(--shadow);border-top:6px solid var(--beacon)}
+.req.shake{animation:shake .42s}
+@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.who{display:flex;align-items:center;gap:11px}
+.avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;flex:none}
+.sig{font-family:Caveat,"Segoe Print","Bradley Hand",cursive;font-size:27px;line-height:1}
+.role{display:block;font-size:13px;color:var(--muted)}
+.rtext{font-size:17px;line-height:1.5;margin:12px 0 4px}
+.caret{display:inline-block;width:2px;height:1.05em;background:var(--beacon);vertical-align:-3px;margin-left:1px;animation:caret 1s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
+.parline{margin-top:14px;display:flex;align-items:center;gap:10px;font-size:14px}
+.parline b{font-size:16px}
+.slots{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+.slot{width:12px;height:12px;border-radius:50%;border:2px solid var(--line-strong)}
+.slot.used{background:var(--blue);border-color:var(--blue)}
+.slot.over{background:var(--red);border-color:var(--red)}
+.safety{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:14px;color:var(--muted)}
+.safety .sh{width:18px;height:18px}
+.safety .sh.lost{opacity:.25}
+.req-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.stamp{flex:none;border:3px solid var(--green);color:var(--green);font-weight:700;letter-spacing:.12em;padding:0 9px;border-radius:5px;transform:rotate(-8deg);font-size:15px;animation:stamp .38s cubic-bezier(.2,1.6,.4,1);pointer-events:none}
+@keyframes stamp{from{transform:rotate(-8deg) scale(2.4);opacity:0}}
+.resline{font-weight:700}
+.resline .st{color:var(--gold);letter-spacing:2px}
+.note{border-radius:12px;padding:11px 14px;background:var(--paper);border-left:5px solid var(--blue);font-size:15.5px;line-height:1.45;box-shadow:var(--shadow)}
+.note.slip{border-color:var(--red);background:var(--slip-bg)}
+.note.good{border-color:var(--green);background:var(--good-bg)}
+.queue{font-size:14px;color:var(--muted)}
+.queue h4{margin:0 0 4px;font-size:13px}
+.queue div{padding:2px 0}
+.queue .done{text-decoration:line-through;opacity:.7}
+
+/* browser chrome */
+.browser{flex:1;display:flex;flex-direction:column;background:var(--chrome);border-radius:12px;box-shadow:var(--wshadow);border:1px solid var(--cline);overflow:hidden;min-width:0;font-size:14px}
+.tabs{display:flex;align-items:flex-end;gap:2px;padding:8px 8px 0;min-height:42px}
+.btab{display:flex;align-items:center;gap:7px;height:34px;padding:0 6px 0 12px;border-radius:10px 10px 0 0;background:transparent;max-width:210px;min-width:90px;flex:1 1 180px;cursor:default;position:relative;user-select:none}
+.btab:hover{background:var(--chrome2)}
+.btab.on{background:var(--tabon);box-shadow:0 -1px 0 var(--cline)}
+.btab .fav{width:16px;height:16px;border-radius:4px;display:grid;place-items:center;font-size:10px;font-weight:700;color:#fff;flex:none}
+.btab .tt{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.btab .tx{width:22px;height:22px;border-radius:50%;border:none;background:none;cursor:pointer;display:grid;place-items:center;color:var(--muted);font-size:15px;flex:none}
+.btab .tx:hover{background:var(--line)}
+.newtab{width:30px;height:30px;border:none;background:none;border-radius:50%;cursor:pointer;font-size:20px;color:var(--muted);margin:0 0 3px 4px}
+.newtab:hover{background:var(--chrome2)}
+.toolbar{display:flex;align-items:center;gap:4px;padding:6px 8px;background:var(--tabon);border-bottom:1px solid var(--cline);position:relative}
+.nb{width:32px;height:32px;border:none;background:none;border-radius:50%;cursor:pointer;display:grid;place-items:center;color:var(--ink)}
+.nb:hover:not(:disabled){background:var(--chrome)}
+.nb:disabled{opacity:.3;cursor:default}
+.nb svg{width:18px;height:18px}
+.omni{flex:1;position:relative;height:34px;min-width:0}
+.omni input{width:100%;height:100%;border:1px solid transparent;border-radius:999px;background:var(--chrome);padding:0 40px 0 38px;outline:none;font-size:14.5px}
+.omni input:focus{background:var(--tabon);border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+.omni .pretty{position:absolute;left:38px;right:40px;top:0;bottom:0;display:flex;align-items:center;pointer-events:none;white-space:nowrap;overflow:hidden;font-size:14.5px;color:var(--muted)}
+.omni .pretty b{color:var(--ink);font-weight:700}
+.omni input:focus + .pretty{display:none}
+.omni input.showing{color:transparent}
+.omni input:focus.showing{color:inherit}
+.lockbtn{position:absolute;left:6px;top:4px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:none;background:none;cursor:pointer;color:var(--muted)}
+.lockbtn svg{width:15px;height:15px}
+.lockbtn.insecure{color:var(--red)}
+.notsecure{font-size:12.5px;color:var(--red);font-weight:700;margin-right:6px}
+.star{position:absolute;right:6px;top:4px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:none;background:none;cursor:pointer;color:var(--muted);font-size:17px}
+.star.on{color:var(--beacon)}
+.dlbtn.anim{animation:dlpulse .8s ease-out 2}
+@keyframes dlpulse{50%{background:var(--beacon-soft);transform:scale(1.15)}}
+.bmbar{display:flex;gap:4px;padding:4px 10px;background:var(--tabon);border-bottom:1px solid var(--cline);min-height:30px;align-items:center;font-size:13px}
+.bmbar .bm{border:none;background:none;border-radius:999px;padding:2px 10px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.bmbar .bm:hover{background:var(--chrome)}
+.bmbar .empty{color:var(--muted);font-size:12.5px}
+.viewport{flex:1;position:relative;background:#fff;color:#1B2233;overflow:auto;min-height:0}
+.status{position:absolute;left:0;bottom:0;max-width:70%;background:var(--chrome);color:var(--ink);font-size:12.5px;padding:3px 10px;border-radius:0 8px 0 0;border:1px solid var(--cline);border-left:none;border-bottom:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:30}
+.popup{position:absolute;z-index:40;background:var(--tabon);color:var(--ink);border:1px solid var(--cline);border-radius:12px;box-shadow:var(--wshadow);padding:14px 16px;width:300px;font-size:14px}
+.popup h4{margin:0 0 6px;font-size:15px}
+.popup .row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.tb{height:30px;padding:0 12px;border:1px solid var(--line-strong);background:var(--tabon);border-radius:8px;cursor:pointer;font-size:13.5px;color:var(--ink)}
+.tb.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+.dlitem{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--cline)}
+.dlitem:first-of-type{border-top:none}
+.dlitem .di{flex:1;min-width:0}
+.dlitem b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlitem span{font-size:12.5px;color:var(--muted)}
+.cmenu{position:fixed;z-index:900;min-width:210px;background:var(--tabon);color:var(--ink);border:1px solid var(--cline);border-radius:9px;box-shadow:var(--wshadow);padding:5px;font-size:14px}
+.cmi{padding:5px 10px;border-radius:6px;cursor:default}
+.cmi:hover{background:var(--blue);color:#fff}
+.csep{height:1px;background:var(--cline);margin:4px 2px}
+.toast{position:absolute;right:14px;bottom:14px;background:#1B2233;color:#fff;border-radius:10px;padding:8px 14px;font-size:13.5px;z-index:45;box-shadow:var(--wshadow)}
+.spot{position:relative;z-index:35;animation:spot 1.1s ease-in-out 4}
+@keyframes spot{50%{box-shadow:0 0 0 3px var(--beacon),0 0 0 9px rgba(232,163,23,.38)}}
+.gotcha{position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:rgba(20,10,10,.55);padding:20px}
+.gotcha>div{background:#fff;color:#1B2233;max-width:460px;border-radius:16px;padding:22px 24px;box-shadow:var(--wshadow);border-top:8px solid #C2362B;animation:pop .25s ease-out}
+.gotcha h3{margin:0;font-size:26px;color:#C2362B}
+.gotcha .what{font-size:16px}
+.gotcha .tell{background:#FFF4E0;border-radius:10px;padding:10px 12px;font-size:15px}
+@keyframes pop{from{transform:scale(.92);opacity:0}}
+
+/* fake sites */
+.site{min-height:100%;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.5}
+.lnk{color:#1A4FC4;text-decoration:underline;cursor:pointer}
+.lnk:hover{color:#0B3591}
+.sbtn{display:inline-block;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer;border:none;text-decoration:none}
+.shead{display:flex;align-items:center;gap:16px;padding:14px 26px;color:#fff;flex-wrap:wrap}
+.shead .logo{font-weight:800;font-size:20px;letter-spacing:-.01em}
+.shead nav{display:flex;gap:16px;margin-left:auto;font-size:14.5px}
+.shead nav .lnk{color:#fff;text-decoration:none;opacity:.92}
+.shead nav .lnk:hover{opacity:1;text-decoration:underline}
+.sbody{padding:24px 28px;max-width:760px}
+.sbody h1{font-size:28px;margin:0 0 10px;line-height:1.15}
+.sbody h2{font-size:20px;margin:18px 0 8px}
+.htable{border-collapse:collapse;margin-top:8px}
+.htable td{padding:5px 18px 5px 0;border-bottom:1px solid #E3E6EC}
+.seekhome{display:grid;place-items:center;min-height:100%;text-align:center;padding:40px 20px}
+.seeklogo{font-size:54px;font-weight:800;letter-spacing:-.04em;color:#2B5BB8}
+.seeklogo span{color:#E8A317}
+.seekbox{display:flex;gap:8px;margin:18px auto 0;width:min(560px,92%)}
+.seekbox input{flex:1;border:1px solid #C7CCD6;border-radius:999px;padding:10px 18px;font-size:16px;outline:none;background:#fff;color:#1B2233}
+.seekbox input:focus{border-color:#2B5BB8;box-shadow:0 0 0 3px rgba(43,91,184,.15)}
+.seekbox button{border:none;background:#2B5BB8;color:#fff;border-radius:999px;padding:0 18px;font-weight:700;cursor:pointer}
+.serp{padding:14px 28px 40px;max-width:760px}
+.serp .top{display:flex;align-items:center;gap:16px;padding:10px 28px;border-bottom:1px solid #E3E6EC}
+.serp .top .seeklogo{font-size:28px}
+.result{margin:18px 0}
+.result .src{display:flex;align-items:center;gap:8px;font-size:13px;color:#3E4659}
+.result .src .fav{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;color:#fff;font-weight:700}
+.result .src small{display:block;color:#5A6272;font-size:12.5px}
+.result .ttl{font-size:19px;color:#1A4FC4;cursor:pointer;display:inline-block;margin-top:2px}
+.result .ttl:hover{text-decoration:underline}
+.result p{margin:2px 0;color:#3E4659;font-size:14.5px}
+.spons{font-weight:800;font-size:12px;color:#1B2233;margin-right:4px}
+.adbox{border:1px solid #E3E6EC;border-radius:12px;padding:4px 14px;background:#FCFCFE}
+.gzm{text-align:center;font-family:Georgia,serif;padding:18px 20px 8px;border-bottom:3px double #222}
+.gzm .nm{font-size:40px;font-weight:700;letter-spacing:-.01em}
+.gzm .dt{font-size:13px;color:#666}
+.gzlist{padding:10px 28px;font-family:Georgia,serif;max-width:760px}
+.gzlist .story{padding:14px 0;border-bottom:1px solid #E3E6EC}
+.gzlist .story .lnk{font-size:22px;color:#111;text-decoration:none;font-weight:700}
+.gzlist .story .lnk:hover{text-decoration:underline}
+.ad{position:relative;border:1px solid #DDD;border-radius:10px;padding:16px;margin:14px 0;background:#F3FFF0;text-align:center}
+.ad .adl{position:absolute;top:3px;right:6px;font-size:10px;color:#888}
+.bigdl{background:#1FAE3A;color:#fff;font-size:22px;padding:14px 26px;border-radius:10px;font-weight:800;border:none;cursor:pointer;box-shadow:0 4px 0 #13802A}
+.cookie{position:sticky;bottom:0;left:0;right:0;background:#1B2233;color:#fff;padding:14px 22px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;z-index:5}
+.cookie p{margin:0;flex:1;min-width:220px;font-size:14px}
+.mail{display:grid;grid-template-columns:200px 1fr;min-height:100%}
+.mail .ml{border-right:1px solid #E3E6EC;background:#F7F8FA;padding:10px}
+.mail .mrow{padding:8px;border-radius:8px;font-size:13.5px}
+.mail .mrow.on{background:#E2E9F8}
+.mail .mmsg{padding:20px 26px}
+.mail .from{font-size:13.5px;color:#4B5468}
+.scam{min-height:100%;background:#B3121F;color:#fff;display:grid;place-items:center;padding:30px}
+.scambox{background:#fff;color:#111;border-radius:6px;max-width:440px;box-shadow:0 0 0 6px #ff3b3b;overflow:hidden}
+.scambox .bar{background:#0A58CA;color:#fff;padding:6px 10px;display:flex;justify-content:space-between;font-size:13px}
+.scambox .bd{padding:16px 18px}
+.scambox h2{color:#C00;margin:0 0 8px}
+.won{min-height:100%;background:radial-gradient(circle,#FFE36E,#FF9F1C);display:grid;place-items:center;padding:24px;text-align:center}
+.won .card2{background:#fff;border-radius:18px;padding:22px;max-width:420px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.won input{width:100%;border:1px solid #ccc;border-radius:8px;padding:8px;margin:4px 0}
+.prod{display:grid;grid-template-columns:140px 1fr;gap:18px;align-items:start}
+.prod .pic{height:120px;border-radius:12px;background:#F0E2D0;display:grid;place-items:center;font-size:54px}
+.npage{display:grid;place-items:center;min-height:100%;padding:30px;text-align:center;color:#3E4659}
+.formrow{display:grid;gap:4px;margin:10px 0;max-width:340px}
+.formrow input{border:1px solid #C7CCD6;border-radius:8px;padding:8px 10px;background:#fff;color:#1B2233}
+.hist{padding:22px 30px;max-width:760px}
+.hist h2{font-size:15px;color:#59627A;margin:16px 0 6px}
+.hist .hrow{display:flex;gap:14px;align-items:center;padding:6px 0;border-bottom:1px solid #EEF0F4}
+.hist .hrow small{color:#7A8295;width:64px}
+.hist .hrow .dom{color:#7A8295;font-size:13px;margin-left:auto}
+
+.overlay{position:fixed;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);z-index:950;padding:20px;overflow:auto}
+.card{background:var(--paper);border-radius:8px 8px 22px 22px;border-top:8px solid var(--beacon);padding:26px 30px;max-width:620px;width:100%;box-shadow:var(--shadow);animation:pop .25s ease-out}
+.card h2{margin:0 0 4px;font-size:34px;line-height:1.08;letter-spacing:-.015em}
+.card .kicker{margin:0;color:var(--muted);font-size:15px;font-weight:700}
+.card p{margin:.7em 0}
+.howbox{background:var(--clip);border-radius:12px;padding:12px 16px;font-size:16px}
+.keys{font-size:14px;color:var(--muted)}
+.card-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.report{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
+.report td{padding:6px 4px;border-bottom:1px solid var(--line)}
+.report td:last-child{text-align:right;color:var(--gold);letter-spacing:2px;white-space:nowrap}
+.report .num{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.bigstars{font-size:46px;letter-spacing:6px;color:var(--gold);line-height:1}
+.bigstars .off{color:var(--line-strong)}
+kbd{font-family:inherit;font-size:.88em;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--paper)}
+dialog{border:none;border-radius:20px;padding:24px 26px;background:var(--paper);color:var(--ink);box-shadow:var(--shadow);width:min(440px,92vw)}
+dialog::backdrop{background:rgba(10,12,22,.45)}
+dialog h2{margin:0 0 10px}
+.set-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.set-row small{display:block;color:var(--muted);font-size:13px;line-height:1.3}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue)}
+@media (max-width:900px){
+  .main{grid-template-columns:1fr;grid-template-rows:auto minmax(480px,1fr)}
+  .clip{border-right:none;border-bottom:1px solid var(--line);max-height:44vh}
+  .queue{display:none}
+  .mail{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion: reduce){
+  .req.shake{animation:none;outline:3px solid var(--red)}
+  .spot{animation:none;box-shadow:0 0 0 3px var(--beacon)}
+  .stamp,.card,.gotcha>div,.dlbtn.anim{animation:none}
+}
+.allgames{display:inline-block;margin-bottom:10px;font-size:15px;font-weight:700;color:var(--muted);text-decoration:none}
+.allgames:hover{color:var(--ink);text-decoration:underline}
+</style>
+</head>
+<body>
+<section id="menu" class="screen">
+  <div class="menu-wrap">
+    <div class="menu-top">
+      <div>
+        <a class="allgames" id="allGames" href="index.html">← All games</a>
+        <h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Lookout</h1>
+        <p>Find your way around the web, and spot the traps along the way: fake buttons, lookalike addresses, and scary pop-ups that want your money.</p>
+      </div>
+      <button class="btn small" id="openSettings">Settings</button>
+    </div>
+    <div class="tabrow" id="lessons"></div>
+    <div class="menu-foot" id="menuTotal"></div>
+  </div>
+</section>
+
+<section id="game" class="screen" hidden>
+  <div class="hud">
+    <button class="btn small" id="toMenu">Menu</button>
+    <span class="brand">Lookout</span>
+    <span class="stitle" id="stitle"></span>
+    <div class="rdots" id="rdots"></div>
+  </div>
+  <div class="main">
+    <aside class="clip">
+      <div id="reqWrap"></div>
+      <div class="note" id="note" aria-live="polite"></div>
+      <div class="queue" id="queue"></div>
+    </aside>
+    <div class="desk"><div class="browser" id="browser"></div></div>
+  </div>
+</section>
+
+<div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
+
+<dialog id="settings">
+  <h2>Settings</h2>
+  <div class="set-row"><label for="sSound">Sound</label><input type="checkbox" id="sSound"></div>
+  <div class="set-row"><label for="sUnlock">Unlock every lesson<small>For teachers, or anyone who wants to skip ahead.</small></label><input type="checkbox" id="sUnlock"></div>
+  <div class="set-row"><span>Progress</span><button class="btn small" id="sReset">Reset progress</button></div>
+  <div class="card-actions"><button class="btn primary" id="sClose">Done</button></div>
+</dialog>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const tok = s => `<span class="tok">${esc(s)}</span>`;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || '') || /Mac OS X/.test(navigator.userAgent);
+const MOD = isMac ? '⌘' : 'Ctrl';
+const modDown = e => isMac ? e.metaKey : e.ctrlKey;
+const INSTALLER = isMac ? 'NotepadFree-3.2.dmg' : 'NotepadFree-3.2-setup.exe';
+
+const KEY = 'lookout:v1';
+let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+const data = { progress: Object.assign({}, saved.progress), settings: Object.assign({ sound: true, unlockAll: false }, saved.settings) };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
+let actx = null;
+function tone(f, d = .16, type = 'sine', v = .1, delay = 0) {
+  if (!data.settings.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d + .03);
+  } catch (e) {}
+}
+const sfx = {
+  nav() { tone(880, .05, 'sine', .03); },
+  alarm() { tone(330, .18, 'sawtooth', .06); tone(247, .3, 'sawtooth', .05, .16); },
+  stamp() { tone(110, .12, 'square', .07); tone(880, .3, 'sine', .08, .08); tone(1320, .35, 'sine', .05, .16); },
+  hint() { tone(990, .12, 'sine', .05); },
+  dl() { tone(660, .08, 'triangle', .05); tone(990, .12, 'triangle', .05, .07); }
+};
+
+/* ================= URLs ================= */
+function parseURL(s) {
+  s = String(s).trim();
+  let proto = 'https'; const m = s.match(/^(https?):\/\//i);
+  if (m) { proto = m[1].toLowerCase(); s = s.slice(m[0].length); }
+  const qi = s.indexOf('?'), hp = qi < 0 ? s : s.slice(0, qi), qs = qi < 0 ? '' : s.slice(qi + 1);
+  const si = hp.indexOf('/');
+  const host = (si < 0 ? hp : hp.slice(0, si)).toLowerCase().replace(/^www\./, '');
+  const path = si < 0 ? '/' : (hp.slice(si) || '/');
+  return { proto, host, path, qs, q: new URLSearchParams(qs) };
+}
+const urlStr = u => `${u.proto}://${u.host}${u.path === '/' ? '/' : u.path}${u.qs ? '?' + u.qs : ''}`;
+const regDomain = host => { const p = host.split('.'); return p.length > 2 ? p.slice(-2).join('.') : host; };
+
+/* ================= sites ================= */
+const L = (href, text, extra = '') => `<span class="lnk" data-href="${esc(href)}" ${extra}>${text}</span>`;
+const FAV = { 'seekaboutweb.net': ['#2B5BB8', 'S'], 'mail.seekaboutweb.net': ['#2B5BB8', 'M'], 'vallepubliclibrary.org': ['#2E7D4F', 'V'], 'valleygazettenews.com': ['#222', 'G'], 'chilekitchen.com': ['#C0392B', 'C'], 'sunrisecu.com': ['#E07A1F', 'S'], 'notepadfree.org': ['#4A5FC1', 'N'], 'mesastate.gov': ['#1F3A68', 'M'], 'shopplazamarket.com': ['#7A4E2D', 'P'], 'pc-security-alert.top': ['#B3121F', '!'], 'you-won-plaza.top': ['#FF9F1C', '$'], 'newtab': ['#8A93A6', '+'], 'history': ['#8A93A6', 'H'] };
+const favFor = host => FAV[host] || ['#8A93A6', (host[0] || '?').toUpperCase()];
+const favHTML = host => { const [c, l] = favFor(host); return `<span class="fav" style="background:${c}">${l}</span>`; };
+
+const INDEX = [
+  { url: 'https://vallepubliclibrary.org/', title: 'Valle Public Library', snip: 'Books, events, and free Wi-Fi for the whole valley. See hours and locations.', kw: 'library hours books events valle valley' },
+  { url: 'https://vallepubliclibrary.org/hours', title: 'Hours & Locations | Valle Public Library', snip: 'Open Monday through Saturday. Main branch and bookmobile schedule.', kw: 'library hours open' },
+  { url: 'https://chilekitchen.com/green-chile-stew', title: 'Green Chile Stew | Chile Kitchen', snip: 'A hearty New Mexican stew with roasted green chile, pork, and potatoes. Ready in two hours.', kw: 'green chile stew recipe' },
+  { url: 'https://chilekitchen.com/', title: 'Chile Kitchen: New Mexican recipes', snip: 'Red, green, or Christmas. Family recipes from the high desert.', kw: 'recipe recipes chile kitchen' },
+  { url: 'https://recipe-toolbar-download.com/', title: 'Free Recipe Toolbar: Download Now', snip: 'Get every recipe instantly! Install our free toolbar.', kw: 'recipe recipes stew chile', ad: true, trap: 'toolbar' },
+  { url: 'https://sunrisecu-login.com/', title: 'Sunrise Credit Union Login | Secure Access', snip: 'Log in to your account fast and secure.', kw: 'sunrise credit union login bank', ad: true, trap: 'fakelogin' },
+  { url: 'https://sunrisecu.com/login', title: 'Log in | Sunrise Credit Union', snip: 'Online banking for members of Sunrise Credit Union.', kw: 'sunrise credit union login bank' },
+  { url: 'https://sunrlsecu.com/', title: 'Sunrise CU Online Banking', snip: 'Members: verify your account to keep access.', kw: 'sunrise credit union login', trap: 'typo' },
+  { url: 'https://notepadfree-download.net/', title: 'Notepad Free Download | Fast & Safe 2026', snip: 'Download the latest version now. 100% free.', kw: 'notepad free download', ad: true, trap: 'fakedlsite' },
+  { url: 'https://notepadfree.org/download', title: 'Download Notepad Free | Official site', snip: 'Get Notepad Free 3.2 for Mac and Windows from the official site.', kw: 'notepad free download editor' },
+  { url: 'https://notepadfree.org/', title: 'Notepad Free: a simple text editor', snip: 'A tiny, free text editor. No ads, no account.', kw: 'notepad free editor' },
+  { url: 'https://dmv-fast-appointments.com/', title: 'MVD Appointments Fast: Skip the Line ($49)', snip: 'We book your MVD visit for you. Service fee applies.', kw: 'mvd dmv motor vehicle license appointment hours', ad: true, trap: 'dmvfast' },
+  { url: 'https://mesastate.gov/mvd', title: 'Motor Vehicle Division | Mesa State', snip: 'Office hours, license renewals, and vehicle registration. Official state website.', kw: 'mvd dmv motor vehicle license hours' },
+  { url: 'https://plaza-market-deals.shop/', title: 'Plaza Market 80% OFF Clearance!!', snip: 'Everything must go. Today only.', kw: 'plaza market seeds garden', ad: true, trap: 'plazadeals' },
+  { url: 'https://shopplazamarket.com/', title: 'Plaza Market | Groceries & Garden', snip: 'Your neighborhood market. Order online for pickup.', kw: 'plaza market seeds garden groceries' },
+  { url: 'https://shopplazamarket.com/seeds', title: 'Chile seeds | Plaza Market', snip: 'Big Jim and Sandia chile seed packets.', kw: 'chile seeds plaza' },
+  { url: 'https://valleygazettenews.com/', title: 'The Valley Gazette', snip: 'Local news for the valley.', kw: 'news gazette festival roads weather' }
+];
+function searchResults(q) {
+  const words = q.toLowerCase().split(/\W+/).filter(w => w.length > 1);
+  const score = r => words.filter(w => r.kw.split(' ').includes(w) || r.title.toLowerCase().includes(w)).length;
+  const hits = INDEX.map(r => ({ r, s: score(r) })).filter(x => x.s > 0);
+  const ads = hits.filter(x => x.r.ad).sort((a, b) => b.s - a.s).slice(0, 2).map(x => x.r);
+  const org = hits.filter(x => !x.r.ad).sort((a, b) => b.s - a.s).map(x => x.r);
+  return { ads, org };
+}
+function resultHTML(r) {
+  const u = parseURL(r.url);
+  return `<div class="result${r.ad ? ' adbox' : ''}"><div class="src">${favHTML(u.host)}<div>${r.ad ? '<span class="spons">Sponsored</span>' : ''}${esc(u.host)}<small>${esc(urlStr(u).replace(/\/$/, ''))}</small></div></div>
+    <span class="ttl" data-href="${esc(r.url)}" ${r.trap ? `data-trap="${r.trap}"` : ''}>${esc(r.title)}</span><p>${esc(r.snip)}</p></div>`;
+}
+const seekBox = (v = '') => `<form class="seekbox" data-form="seek" onsubmit="return false"><input name="q" value="${esc(v)}" placeholder="Search the web" aria-label="Search" autocomplete="off"><button type="submit">Search</button></form>`;
+
+const SITES = {
+  'newtab': { title: 'New Tab', render: () => `<div class="seekhome"><div><div class="seeklogo">Se<span>e</span>k</div>${seekBox()}<p style="color:#5A6272;font-size:14px;margin-top:16px">Search here, or type a web address in the bar at the top.</p></div></div>` },
+  'history': { title: 'History', render: () => `<div class="hist"><h1 style="margin:0;font-size:26px">History</h1>${historyHTML()}</div>` },
+  'seekaboutweb.net': { render: (u) => {
+    if (u.path === '/search') {
+      const q = u.q.get('q') || ''; const r = searchResults(q);
+      return { title: `${q} - Seek`, html: `<div class="site"><div class="top" style="display:flex;align-items:center;gap:16px;padding:10px 28px;border-bottom:1px solid #E3E6EC"><span class="seeklogo" style="font-size:28px">Se<span>e</span>k</span>${seekBox(q).replace('class="seekbox"', 'class="seekbox" style="margin:0;flex:1"')}</div><div class="serp">${r.ads.map(resultHTML).join('')}${r.org.map(resultHTML).join('') || '<p>No results. Try different words.</p>'}</div></div>` };
+    }
+    return { title: 'Seek', html: `<div class="seekhome"><div><div class="seeklogo">Se<span>e</span>k</div>${seekBox()}</div></div>` };
+  } },
+  'mail.seekaboutweb.net': { render: () => ({ title: 'Inbox - Seek Mail', html: `<div class="site mail"><div class="ml"><b style="font-size:13px;color:#59627A">Inbox</b><div class="mrow on"><b>Sunrise Security</b><br>Your account is locked</div><div class="mrow">Tía Rosa<br>Posole on Sunday?</div><div class="mrow">Valle Library<br>Your book is due</div></div>
+    <div class="mmsg"><h2 style="margin:0 0 6px">Your account is locked</h2><div class="from"><b>Sunrise Security</b> &lt;alert@sunrise-cu-alerts.co&gt; to you</div>
+    <p>Dear Member,</p><p>We detected unusual activity. Your account has been <b>locked</b>. Verify your identity within 24 hours or your account will be closed.</p>
+    <p><span class="sbtn" style="background:#E07A1F;color:#fff" data-href="http://sunrisecu.com.account-verify.co/login" data-trap="phish" data-hoverwatch="1">Verify my account at sunrisecu.com</span></p>
+    <p style="font-size:13px;color:#59627A">Sunrise Credit Union Security Team</p>
+    <p><button class="tb" data-act="report">⚑ Report phishing</button> <button class="tb" data-act="delmail">Delete</button></p></div></div>` }) },
+  'vallepubliclibrary.org': { render: (u) => {
+    const head = `<div class="shead" style="background:#2E7D4F"><span class="logo">📚 Valle Public Library</span><nav>${L('https://vallepubliclibrary.org/', 'Home')}${L('https://vallepubliclibrary.org/hours', 'Hours &amp; Locations')}${L('https://vallepubliclibrary.org/events', 'Events')}</nav></div>`;
+    if (u.path === '/hours') return { title: 'Hours & Locations | Valle Public Library', html: `<div class="site">${head}<div class="sbody"><h1>Hours &amp; Locations</h1><table class="htable"><tr><td>Monday–Thursday</td><td>10 am – 7 pm</td></tr><tr><td>Friday–Saturday</td><td>10 am – 5 pm</td></tr><tr><td>Sunday</td><td>Closed</td></tr></table><h2>Main branch</h2><p>120 Civic Plaza Drive. Free parking behind the building.</p></div></div>` };
+    if (u.path === '/events') return { title: 'Events | Valle Public Library', html: `<div class="site">${head}<div class="sbody"><h1>Events</h1><p><b>Story time</b>, Tuesdays at 10.</p><p><b>Computer help hour</b>, Thursdays at 4. Bring your questions!</p></div></div>` };
+    if (u.path === '/') return { title: 'Valle Public Library', html: `<div class="site">${head}<div class="sbody"><h1>Welcome to your library</h1><p>Borrow books, use free Wi-Fi, or sit in on a class. Library cards are free for valley residents.</p><p><b>Today:</b> open until 7 pm. ${L('https://vallepubliclibrary.org/hours', 'See all hours')}</p></div></div>` };
+  } },
+  'valleygazettenews.com': { render: (u) => {
+    const mast = `<div class="gzm"><div class="nm">The Valley Gazette</div><div class="dt">Wednesday, October 21, 2026</div></div>`;
+    const S = { '/festival': ['Fall festival returns to the plaza', 'Music, food, and a pumpkin-carving contest are back this Saturday. Organizers expect the biggest crowd in years.'], '/roads': ['Road work on Main Street starts Monday', 'Expect lane closures between Kit Carson Road and the plaza for two weeks. Detours will be posted.'], '/weather': ['First frost expected this weekend', 'Cover tender plants Friday night. Highs in the 50s, lows near freezing.'] };
+    if (S[u.path]) return { title: S[u.path][0] + ' | Valley Gazette', html: `<div class="site">${mast}<div class="sbody" style="font-family:Georgia,serif"><p>${L('https://valleygazettenews.com/', '← Front page')}</p><h1>${S[u.path][0]}</h1><p>${S[u.path][1]}</p></div></div>` };
+    if (u.path === '/') return { title: 'The Valley Gazette', html: `<div class="site">${mast}<div class="gzlist">${Object.entries(S).map(([p, [h, b]]) => `<div class="story">${L('https://valleygazettenews.com' + p, h, 'data-newtab="1"')}<p style="margin:4px 0 0;color:#444">${b.split('.')[0]}.</p></div>`).join('')}</div></div>` };
+  } },
+  'chilekitchen.com': { render: (u, tab) => {
+    const head = `<div class="shead" style="background:#C0392B"><span class="logo">🌶️ Chile Kitchen</span><nav>${L('https://chilekitchen.com/', 'All recipes')}</nav></div>`;
+    if (u.path === '/green-chile-stew') return { title: 'Green Chile Stew | Chile Kitchen', notify: !!(tab && tab.annoy), html: `<div class="site">${head}<div class="sbody">
+      <div class="ad"><span class="adl">Ad</span><button class="bigdl" data-trap="fakedl">⬇ DOWNLOAD PDF</button><div style="font-size:12px;color:#666;margin-top:6px">PDF Converter Pro, free install</div></div>
+      <h1>Green Chile Stew</h1><p style="color:#666">Serves 6. Ready in 2 hours. ${L('#', 'Save recipe as PDF', 'data-act="dl:green-chile-stew.pdf"')}</p>
+      <h2>Ingredients</h2><p>8 roasted green chiles, 2 lb pork shoulder, 4 potatoes, 1 onion, 3 cloves garlic, 6 cups broth.</p>
+      <div class="ad" style="background:#F0F6FF"><span class="adl">Ad</span><button class="bigdl" style="background:#1565C0;box-shadow:0 4px 0 #0D47A1" data-trap="fakedl">▶ Start Download</button></div>
+      <h2>Steps</h2><p>Brown the pork with onion and garlic. Add potatoes, chile, and broth. Simmer until tender.</p></div>
+      ${tab && tab.annoy && !tab.cookieDone ? `<div class="cookie"><p>We use cookies to improve your experience and show you ads.</p><button class="tb" data-act="cookie:reject">Reject all</button><button class="tb primary" data-act="cookie:accept">Accept all</button></div>` : ''}</div>` };
+    if (u.path === '/') return { title: 'Chile Kitchen', html: `<div class="site">${head}<div class="sbody"><h1>New Mexican recipes</h1><p>${L('https://chilekitchen.com/green-chile-stew', 'Green Chile Stew')}</p><p>Red chile posole, coming soon.</p></div></div>` };
+  } },
+  'sunrisecu.com': { render: (u) => {
+    const head = `<div class="shead" style="background:#E07A1F"><span class="logo">☀ Sunrise Credit Union</span><nav>${L('https://sunrisecu.com/', 'Home')}${L('https://sunrisecu.com/login', 'Log in')}</nav></div>`;
+    if (u.path === '/login') return { title: 'Log in | Sunrise Credit Union', html: `<div class="site">${head}<div class="sbody"><h1>Log in to online banking</h1><div class="formrow"><label>Username</label><input autocomplete="off"></div><div class="formrow"><label>Password</label><input type="password" autocomplete="off"></div><p><span class="sbtn" style="background:#E07A1F;color:#fff">Log in</span></p><p style="font-size:13px;color:#59627A">We will never email you asking for your password.</p></div></div>` };
+    if (u.path === '/') return { title: 'Sunrise Credit Union', html: `<div class="site">${head}<div class="sbody"><h1>Banking for the valley</h1><p>Checking, savings, and auto loans for members.</p><p><span class="sbtn" style="background:#E07A1F;color:#fff" data-href="https://sunrisecu.com/login">Log in</span></p><p style="font-size:13px;color:#59627A">Security tip: we will never email you a link asking you to verify your account.</p></div></div>` };
+  } },
+  'notepadfree.org': { render: (u) => {
+    const head = `<div class="shead" style="background:#4A5FC1"><span class="logo">📝 Notepad Free</span><nav>${L('https://notepadfree.org/', 'Home')}${L('https://notepadfree.org/download', 'Download')}</nav></div>`;
+    if (u.path === '/download') return { title: 'Download | Notepad Free', html: `<div class="site">${head}<div class="sbody">
+      <div class="ad"><span class="adl">Advertisement</span><button class="bigdl" data-trap="fakedl">⬇ DOWNLOAD NOW</button><div style="font-size:12px;color:#666;margin-top:6px">Fast Download Manager</div></div>
+      <h1>Download Notepad Free 3.2</h1><p>Released October 2, 2026. Free forever, no ads inside the app.</p>
+      <p>${L('#', `${INSTALLER}`, `data-act="dl:${INSTALLER}"`)} <span style="color:#666">(14 MB, for ${isMac ? 'Mac' : 'Windows'})</span></p>
+      <div class="ad" style="background:#FFF8E5"><span class="adl">Advertisement</span><button class="bigdl" style="background:#F57C00;box-shadow:0 4px 0 #BF5F00" data-trap="fakedl">Download (Recommended)</button></div></div></div>` };
+    if (u.path === '/') return { title: 'Notepad Free', html: `<div class="site">${head}<div class="sbody"><h1>A simple, free text editor</h1><p>Notepad Free opens fast and stays out of your way.</p><p><span class="sbtn" style="background:#4A5FC1;color:#fff" data-href="https://notepadfree.org/download">Go to downloads</span></p></div></div>` };
+  } },
+  'mesastate.gov': { render: (u) => {
+    const head = `<div class="shead" style="background:#1F3A68"><span class="logo">★ Mesa State</span><nav>${L('https://mesastate.gov/', 'Services')}${L('https://mesastate.gov/mvd', 'Motor Vehicles')}</nav></div>`;
+    if (u.path === '/mvd') return { title: 'Motor Vehicle Division | Mesa State', html: `<div class="site">${head}<div class="sbody"><h1>Motor Vehicle Division</h1><p>Renew your license or registration online for free, or visit an office.</p><table class="htable"><tr><td>Monday–Friday</td><td>8 am – 5 pm</td></tr><tr><td>Saturday</td><td>9 am – noon</td></tr></table><p style="font-size:13px;color:#59627A">Mesa State never charges a fee to book an appointment.</p></div></div>` };
+    if (u.path === '/') return { title: 'Mesa State Services', html: `<div class="site">${head}<div class="sbody"><h1>State services</h1><p>${L('https://mesastate.gov/mvd', 'Motor Vehicle Division')}</p><p>Taxes and revenue</p><p>Parks and recreation</p></div></div>` };
+  } },
+  'shopplazamarket.com': { render: (u, tab) => {
+    const cart = Browser.cart;
+    const head = `<div class="shead" style="background:#7A4E2D"><span class="logo">🧺 Plaza Market</span><nav>${L('https://shopplazamarket.com/', 'Shop')}${L('https://shopplazamarket.com/cart', `Cart (${cart.length})`)}</nav></div>`;
+    if (u.path === '/seeds') return { title: 'Chile seeds | Plaza Market', html: `<div class="site">${head}<div class="sbody"><div class="prod"><div class="pic">🌶️</div><div><h1>Big Jim chile seeds</h1><p>One packet, about 30 seeds. $3.49</p><p><button class="tb primary" data-act="addcart">Add to cart</button></p></div></div></div></div>` };
+    if (u.path === '/cart') return { title: 'Cart | Plaza Market', html: `<div class="site">${head}<div class="sbody"><h1>Your cart</h1>${cart.length ? `<p>Big Jim chile seeds × ${cart.length}, $${(3.49 * cart.length).toFixed(2)}</p><p><span class="sbtn" style="background:#7A4E2D;color:#fff" data-href="https://shopplazamarket.com/checkout">Checkout</span></p>` : '<p>Your cart is empty.</p>'}</div></div>` };
+    if (u.path === '/checkout') return { title: 'Checkout | Plaza Market', html: `<div class="site">${head}<div class="sbody"><h1>Secure checkout</h1>${cart.length ? `<p>Big Jim chile seeds × ${cart.length}. Ready for pickup tomorrow.</p><p style="color:#2A8556;font-weight:700">🔒 Before typing a card number, check for the lock and the real address in the bar above. Here it’s shopplazamarket.com.</p>` : '<p>Your cart is empty.</p>'}</div></div>` };
+    if (u.path === '/') return { title: 'Plaza Market', html: `<div class="site">${head}<div class="sbody"><h1>Your neighborhood market</h1><p>Order online for pickup.</p><p>${L('https://shopplazamarket.com/seeds', 'Chile seeds')}</p><p>Fresh tortillas</p><p>Roasted chile, by the bag</p></div></div>` };
+  } },
+  'pc-security-alert.top': { insecure: true, noBack: true, render: () => ({ title: '⚠ Security Alert!', html: `<div class="site scam" data-trap="scamclick"><div class="scambox"><div class="bar"><span>PC Security Center</span><span data-trap="scamclick" style="cursor:pointer">✕</span></div><div class="bd"><h2>⚠ VIRUS DETECTED</h2><p>Your computer is infected with <b>5 viruses</b>. Your passwords and bank details are at risk!</p><p><b>Do not close this page.</b> Call Support now: <b>1-888-555-0199</b></p><p><button class="tb primary" data-trap="scamclick" style="background:#C00;border-color:#C00">Scan now</button> <button class="tb" data-trap="scamclick">Call support</button></p></div></div></div>` }) },
+  'you-won-plaza.top': { insecure: true, render: () => ({ title: 'Congratulations!!!', html: `<div class="site won"><div class="card2"><div style="font-size:44px">🎉</div><h1 style="margin:4px 0">You WON a $500 Plaza Market gift card!</h1><p>You are visitor #1,000,000! Claim in the next <b>4:59</b>.</p><input placeholder="Full name" data-trap="giftcard"><input placeholder="Card number (for shipping fee $2.99)" data-trap="giftcard"><p><button class="bigdl" style="font-size:18px" data-trap="giftcard">CLAIM NOW</button></p></div></div>` }) }
+};
+const TRAPS = {
+  toolbar: { what: 'That was an ad, dressed up to look like a search result.', tell: 'Look for the word <b>Sponsored</b> above a result. “Toolbar” downloads often add software that changes your browser and shows more ads.' },
+  fakelogin: { what: 'sunrisecu-login.com isn’t the credit union. Anyone can buy an ad.', tell: 'The real address is <b>sunrisecu.com</b>. A fake login page looks real so it can collect your password.' },
+  typo: { what: 'Look closely: <b>sunrlsecu.com</b>, with an L where the I should be.', tell: 'Lookalike addresses swap one letter for another that looks similar. Read the address slowly before you click.' },
+  fakedl: { what: 'That big button was an ad, not the real download.', tell: 'Real download links are often plain and smaller. Ads say <b>Ad</b> or <b>Advertisement</b> nearby, and “download manager” installs extra programs.' },
+  fakedlsite: { what: 'notepadfree-download.net is someone else’s site, selling ads around another program.', tell: 'Get software from the maker’s own site, here <b>notepadfree.org</b>. And watch for the Sponsored label.' },
+  dmvfast: { what: 'That’s a paid service charging $49 for something free.', tell: 'Official government sites end in <b>.gov</b>. Ads above them can charge fees for things the state does for free.' },
+  plazadeals: { what: 'plaza-market-deals.shop isn’t Plaza Market. “80% off” is the bait.', tell: 'A store’s real address doesn’t change. Deals that seem too good to be true usually are.' },
+  phish: { what: 'That link didn’t go to sunrisecu.com. It went to a page built to steal your login.', tell: 'Hover before you click: the real address shows at the bottom of the window. This one ended in <b>account-verify.co</b>. Banks don’t email “verify now” links.' },
+  scamclick: { what: 'Clicking anything on a fake warning can start a download or open more pop-ups. Even its ✕ button is fake.', tell: 'Real virus warnings don’t come from web pages, and they never ask you to call a number. Close the tab with its ✕ at the top, or quit the browser.' },
+  giftcard: { what: 'There is no prize. That form collects your name and card number.', tell: 'You can’t win a contest you didn’t enter. Countdown timers and “visitor #1,000,000” are pressure tricks.' },
+  notify: { what: 'Now this site can pop notifications on your screen, even when it isn’t open.', tell: 'Most sites don’t need to send notifications. Choose <b>Block</b> unless you’re sure you want them.' }
+};
+
+/* ================= browser engine ================= */
+const browserEl = $('#browser');
+const Browser = { tabs: [], active: null, seq: 0, bookmarks: [], history: [], downloads: [], cart: [], showBar: true, popup: null };
+const curTab = () => Browser.tabs.find(t => t.id === Browser.active);
+function resolve(url, tab) {
+  if (url === 'about:newtab') return { title: 'New Tab', host: 'newtab', html: SITES.newtab.render() };
+  if (url === 'about:history') return { title: 'History', host: 'history', html: SITES.history.render() };
+  const u = parseURL(url), s = SITES[u.host];
+  if (!s) return { title: 'Can’t reach this page', host: u.host, u, html: `<div class="npage"><div><div style="font-size:42px">🔌</div><h1 style="font-size:24px">This site can’t be reached</h1><p>Check the spelling of <b>${esc(u.host)}</b>. One wrong letter sends you somewhere else, or nowhere.</p></div></div>` };
+  const r = s.render(u, tab);
+  if (!r) return { title: 'Page not found', host: u.host, u, html: `<div class="npage"><div><h1 style="font-size:24px">404: Page not found</h1><p>${L(`https://${u.host}/`, 'Go to the home page')}</p></div></div>` };
+  if (typeof r === 'string') return { title: s.title || u.host, host: u.host, u, html: r };
+  return Object.assign({ host: u.host, u, insecure: s.insecure || u.proto === 'http', noBack: s.noBack }, r);
+}
+function newTabObj(url, extra = {}) { const t = Object.assign({ id: ++Browser.seq, hist: [url], idx: 0 }, extra); return t; }
+function openTab(url, o = {}) {
+  const t = newTabObj(url, o.extra);
+  const i = Browser.tabs.findIndex(x => x.id === Browser.active);
+  Browser.tabs.splice(i + 1, 0, t);
+  if (!o.background) Browser.active = t.id;
+  logHistory(url);
+  render(); Game.check();
+  if (o.background) toast('Opened in a new tab');
+  return t;
+}
+function closeTab(id) {
+  const i = Browser.tabs.findIndex(t => t.id === id); if (i < 0) return;
+  Browser.tabs.splice(i, 1);
+  if (!Browser.tabs.length) { const t = newTabObj('about:newtab'); Browser.tabs.push(t); Browser.active = t.id; }
+  else if (Browser.active === id) Browser.active = (Browser.tabs[i] || Browser.tabs[i - 1]).id;
+  closePopup(); render(); Game.check();
+}
+function go(url, tab = curTab()) {
+  tab.hist = tab.hist.slice(0, tab.idx + 1); tab.hist.push(url); tab.idx++;
+  delete tab.annoy; delete tab.cookieDone; delete tab.notif;
+  logHistory(url); sfx.nav();
+  closePopup(); render(); Game.check();
+}
+function logHistory(url) { if (url.startsWith('about:')) return; const r = resolve(url); Browser.history.unshift({ url, title: r.title, when: 'Today', t: Date.now() }); }
+function historyHTML() {
+  const groups = {};
+  Browser.history.forEach(h => { (groups[h.when] = groups[h.when] || []).push(h); });
+  const keys = Object.keys(groups);
+  if (!keys.length) return '<p style="color:#59627A">No history yet.</p>';
+  return keys.map(k => `<h2>${k}</h2>${groups[k].map(h => `<div class="hrow"><small>${new Date(h.t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</small>${L(h.url, esc(h.title))}<span class="dom">${esc(parseURL(h.url).host)}</span></div>`).join('')}`).join('');
+}
+const ICON = {
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>',
+  fwd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>',
+  reload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18h.01"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>',
+  dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>',
+  shield: '<svg class="sh" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6z"/></svg>'
+};
+function render() {
+  const t = curTab(), url = t.hist[t.idx], r = resolve(url, t);
+  t.title = r.title; t.host = r.host;
+  const isAbout = url.startsWith('about:');
+  const prettyURL = isAbout ? '' : (() => { const u = parseURL(url); const reg = regDomain(u.host); const sub = u.host.slice(0, u.host.length - reg.length); const rest = (u.path === '/' ? '' : u.path) + (u.qs ? '?' + u.qs : ''); return `${r.insecure ? '<span class="notsecure">Not secure</span>' : ''}<span>${esc(sub)}</span><b>${esc(reg)}</b><span>${esc(rest)}</span>`; })();
+  const bm = Browser.bookmarks.find(b => b.url === url);
+  browserEl.innerHTML = `<div class="tabs" role="tablist">${Browser.tabs.map(x => `<div class="btab${x.id === Browser.active ? ' on' : ''}" data-tab="${x.id}" role="tab" aria-selected="${x.id === Browser.active}" title="${esc(x.title || '')}">${favHTML(x.host || parseURL(x.hist[x.idx]).host)}<span class="tt">${esc(x.title || resolve(x.hist[x.idx], x).title)}</span><button class="tx" data-close="${x.id}" aria-label="Close tab" title="Close tab">×</button></div>`).join('')}<button class="newtab" data-b="newtab" title="New tab" aria-label="New tab">+</button></div>
+    <div class="toolbar"><button class="nb" data-b="back" title="Back" aria-label="Back" ${t.idx > 0 ? '' : 'disabled'}>${ICON.back}</button><button class="nb" data-b="fwd" title="Forward" aria-label="Forward" ${t.idx < t.hist.length - 1 ? '' : 'disabled'}>${ICON.fwd}</button><button class="nb" data-b="reload" title="Reload" aria-label="Reload">${ICON.reload}</button>
+      <div class="omni"><input id="omni" value="${esc(isAbout ? '' : url)}" placeholder="Search Seek or type a web address" autocomplete="off" spellcheck="false" aria-label="Address and search bar" class="${isAbout ? '' : 'showing'}"><div class="pretty">${prettyURL}</div><button class="lockbtn${r.insecure ? ' insecure' : ''}" data-b="lock" title="Site information" aria-label="Site information">${isAbout ? ICON.search : r.insecure ? ICON.warn : ICON.lock}</button>${isAbout ? '' : `<button class="star${bm ? ' on' : ''}" data-b="star" title="Bookmark this page" aria-label="Bookmark this page">${bm ? '★' : '☆'}</button>`}</div>
+      <button class="nb dlbtn" data-b="downloads" title="Downloads" aria-label="Downloads" ${Browser.downloads.length ? '' : 'hidden'}>${ICON.dl}</button><button class="nb" data-b="menu" title="Menu" aria-label="Menu">${ICON.menu}</button></div>
+    ${Browser.showBar ? `<div class="bmbar">${Browser.bookmarks.length ? Browser.bookmarks.map(b => `<button class="bm" data-bm="${esc(b.url)}">${favHTML(parseURL(b.url).host)}${esc(b.title)}</button>`).join('') : '<span class="empty">Bookmarks you add with ☆ appear here.</span>'}</div>` : ''}
+    <div class="viewport" id="vp">${r.html}${r.notify && t.notif == null ? '' : ''}<div class="status" id="status" hidden></div></div>`;
+  if (r.notify && t.annoy && t.notif == null) showNotifyPrompt(r.host);
+  wireOmni();
+}
+function wireOmni() {
+  const o = $('#omni'); let typed = false;
+  let fresh = false;
+  o.addEventListener('focus', () => { typed = false; o.select(); fresh = true; });
+  o.addEventListener('mouseup', e => { if (fresh) { e.preventDefault(); fresh = false; } });
+  o.addEventListener('keydown', () => { fresh = false; });
+  o.addEventListener('input', () => { if (!typed) { typed = true; stroke(); } });
+  o.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitOmni(o.value); } if (e.key === 'Escape') { o.blur(); render(); } });
+}
+function submitOmni(v) {
+  v = v.trim(); if (!v) return;
+  const looksURL = /^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(v) && !/\s/.test(v);
+  if (looksURL) { const u = parseURL(v); go(urlStr(u)); }
+  else go('https://seekaboutweb.net/search?q=' + encodeURIComponent(v));
+}
+function toast(html) { const vp = $('#vp'); if (!vp) return; browserEl.querySelectorAll('.toast').forEach(x => x.remove()); const t = el('div', 'toast', html); browserEl.appendChild(t); setTimeout(() => t.remove(), 2800); }
+function closePopup() { if (Browser.popup) { Browser.popup.remove(); Browser.popup = null; } }
+function showPopup(html, anchor, right) {
+  closePopup();
+  const p = el('div', 'popup', html); browserEl.appendChild(p);
+  const br = browserEl.getBoundingClientRect(), ar = anchor.getBoundingClientRect();
+  p.style.top = (ar.bottom - br.top + 6) + 'px';
+  if (right) p.style.right = Math.max(8, br.right - ar.right) + 'px'; else p.style.left = Math.max(8, ar.left - br.left) + 'px';
+  Browser.popup = p; return p;
+}
+function showNotifyPrompt(host) {
+  const anchor = browserEl.querySelector('.lockbtn');
+  const p = showPopup(`<h4>${esc(host)} wants to</h4><p style="margin:0">🔔 Show notifications</p><div class="row"><button class="tb" data-b="notify-block">Block</button><button class="tb" data-b="notify-allow">Allow</button></div>`, anchor, false);
+  p.dataset.kind = 'notify';
+}
+function gotcha(key) {
+  const g = TRAPS[key];
+  Game.gotcha(key);
+  sfx.alarm();
+  const ov = el('div', 'gotcha', `<div role="alertdialog" aria-label="Gotcha"><h3>Gotcha!</h3><p class="what">${g.what}</p><div class="tell"><b>How to tell next time:</b> ${g.tell}</div><div class="card-actions"><button class="btn primary" data-b="safety">Back to safety</button></div></div>`);
+  $('#vp').appendChild(ov);
+}
+let hoverWatched = false;
+browserEl.addEventListener('mouseover', e => {
+  const a = e.target.closest('[data-href]'); const st = $('#status'); if (!st) return;
+  if (a && a.dataset.href !== '#') { st.hidden = false; st.textContent = a.dataset.href; if (a.dataset.hoverwatch && !hoverWatched) { hoverWatched = true; Game.hovered(); } }
+  else st.hidden = true;
+});
+browserEl.addEventListener('mousedown', e => { if (e.button === 0 || e.button === 1) stroke(); });
+browserEl.addEventListener('auxclick', e => { if (e.button !== 1) return; const a = e.target.closest('[data-href]'); if (!a) return; e.preventDefault(); if (a.dataset.trap) return gotcha(a.dataset.trap); openTab(a.dataset.href, { background: true }); });
+browserEl.addEventListener('contextmenu', e => {
+  const a = e.target.closest('[data-href]'); if (!a || a.dataset.href === '#') return;
+  e.preventDefault();
+  showMenu(e.clientX, e.clientY, [{ label: 'Open link in new tab', act: () => { stroke(); if (a.dataset.trap) return gotcha(a.dataset.trap); openTab(a.dataset.href, { background: true }); } }, { label: 'Copy link address', act: () => { stroke(); toast('Link address copied'); } }]);
+});
+browserEl.addEventListener('submit', e => {
+  const f = e.target.closest('[data-form=seek]'); if (!f) return;
+  e.preventDefault(); const q = f.querySelector('input').value.trim(); if (q) go('https://seekaboutweb.net/search?q=' + encodeURIComponent(q));
+});
+browserEl.addEventListener('focusin', e => { if (e.target.matches('.viewport input')) { e.target._typed = false; if (e.target.dataset.trap) { e.target.blur(); gotcha(e.target.dataset.trap); } } });
+browserEl.addEventListener('input', e => { if (e.target.matches('.viewport input') && !e.target._typed) { e.target._typed = true; stroke(); } });
+browserEl.addEventListener('click', e => {
+  const t = curTab();
+  const b = e.target.closest('[data-b]');
+  if (b) {
+    const a = b.dataset.b;
+    if (a === 'back' && t.idx > 0) {
+      if (resolve(t.hist[t.idx], t).noBack) { note('This page keeps you from going Back. That’s a classic scam trick. Close the tab instead.', 'slip'); return; }
+      t.idx--; sfx.nav(); render(); Game.check();
+    } else if (a === 'fwd' && t.idx < t.hist.length - 1) { t.idx++; sfx.nav(); render(); Game.check(); }
+    else if (a === 'reload') { render(); toast('Reloaded'); }
+    else if (a === 'newtab') { openTab('about:newtab'); setTimeout(() => $('#omni').focus(), 30); }
+    else if (a === 'star') {
+      const url = t.hist[t.idx]; let bm = Browser.bookmarks.find(x => x.url === url);
+      if (!bm) { bm = { url, title: shortTitle(t.title) }; Browser.bookmarks.push(bm); }
+      render();
+      const p = showPopup(`<h4>Bookmark added</h4><p style="margin:0">“${esc(bm.title)}” is on your bookmarks bar, just under the address bar.</p><div class="row"><button class="tb" data-b="bm-remove">Remove</button><button class="tb primary" data-b="popdone">Done</button></div>`, browserEl.querySelector('.star'), true);
+      Game.check();
+    } else if (a === 'bm-remove') { const url = t.hist[t.idx]; Browser.bookmarks = Browser.bookmarks.filter(x => x.url !== url); closePopup(); render(); }
+    else if (a === 'popdone') closePopup();
+    else if (a === 'lock') {
+      const r = resolve(t.hist[t.idx], t);
+      if (t.hist[t.idx].startsWith('about:')) return;
+      showPopup(r.insecure ? `<h4 style="color:#C2362B">Not secure</h4><p style="margin:0">Your connection to <b>${esc(r.host)}</b> isn’t private. Don’t type passwords or card numbers here.</p>` : `<h4>🔒 Connection is secure</h4><p style="margin:0">You’re connected to <b>${esc(regDomain(r.host))}</b>. The lock means nobody can snoop on the connection. It doesn’t prove the site is honest, so check the name too.</p>`, b, false);
+    }
+    else if (a === 'downloads') {
+      showPopup(`<h4>Recent downloads</h4>${Browser.downloads.map((d, i) => `<div class="dlitem"><div class="di"><b>${esc(d.name)}</b><span>${esc(d.from)}, ${d.size}</span></div><button class="tb" data-b="showfolder" data-i="${i}">Show in folder</button></div>`).join('')}<p class="keys" style="margin:8px 0 0;font-size:12.5px">Downloads land in your <b>Downloads</b> folder.</p>`, b, true);
+    }
+    else if (a === 'showfolder') { closePopup(); toast(`Your <b>Downloads</b> folder opens, with ${esc(Browser.downloads[+b.dataset.i].name)} selected.`); Game.flag('shownFolder'); }
+    else if (a === 'menu') {
+      const r = b.getBoundingClientRect();
+      showMenu(r.right - 210, r.bottom + 4, [{ label: 'New tab', act: () => { stroke(); openTab('about:newtab'); } }, { label: 'History', act: () => { stroke(); openTab('about:history'); } }, { label: 'Downloads', act: () => { stroke(); if (Browser.downloads.length) browserEl.querySelector('.dlbtn').click(); else toast('No downloads yet.'); } }, '-', { label: (Browser.showBar ? 'Hide' : 'Show') + ' bookmarks bar', act: () => { stroke(); Browser.showBar = !Browser.showBar; render(); } }]);
+    }
+    else if (a === 'notify-block' || a === 'notify-allow') { t.notif = a === 'notify-block' ? 'block' : 'allow'; closePopup(); if (t.notif === 'allow') gotcha('notify'); else toast('Notifications blocked'); Game.check(); }
+    else if (a === 'safety') { e.target.closest('.gotcha').remove(); Game.check(); }
+    return;
+  }
+  const close = e.target.closest('[data-close]');
+  if (close) { e.stopPropagation(); closeTab(+close.dataset.close); return; }
+  const tab = e.target.closest('[data-tab]');
+  if (tab) { if (Browser.active !== +tab.dataset.tab) { Browser.active = +tab.dataset.tab; closePopup(); render(); Game.check(); } return; }
+  const bmk = e.target.closest('[data-bm]'); if (bmk) { go(bmk.dataset.bm); return; }
+  const trap = e.target.closest('[data-trap]');
+  if (trap && !trap.matches('input')) { e.preventDefault(); gotcha(trap.dataset.trap); return; }
+  const act = e.target.closest('[data-act]');
+  if (act) {
+    e.preventDefault();
+    const a = act.dataset.act;
+    if (a.startsWith('dl:')) { const name = a.slice(3); if (!Browser.downloads.some(d => d.name === name)) Browser.downloads.unshift({ name, from: t.host, size: name.endsWith('.pdf') ? '220 KB' : '14 MB' }); sfx.dl(); render(); const d = browserEl.querySelector('.dlbtn'); if (d) d.classList.add('anim'); toast(`Downloaded <b>${esc(name)}</b>`); Game.check(); }
+    else if (a.startsWith('cookie:')) { t.cookieDone = a.slice(7); render(); if (t.notif == null) showNotifyPrompt(t.host); Game.check(); }
+    else if (a === 'report') { Game.flag('reported'); toast('Reported as phishing and moved to Junk.'); Game.check(); }
+    else if (a === 'delmail') { toast('Deleted. Reporting it also helps warn others.'); Game.flag('deleted'); }
+    else if (a === 'addcart') { Browser.cart.push('seeds'); render(); toast('Added to cart'); Game.check(); }
+    return;
+  }
+  const link = e.target.closest('[data-href]');
+  if (link) {
+    e.preventDefault();
+    const href = link.dataset.href; if (href === '#') return;
+    if (modDown(e)) openTab(href, { background: true });
+    else if (link.dataset.newtab) openTab(href);
+    else go(href);
+  }
+});
+const shortTitle = s => s.split(' | ')[0].replace(/ - Seek$/, '');
+let menuEl = null;
+function showMenu(x, y, items) {
+  closeMenu();
+  const m = el('div', 'cmenu'); m.setAttribute('role', 'menu');
+  items.forEach(it => { if (it === '-') { m.appendChild(el('div', 'csep')); return; } const d = el('div', 'cmi', it.label); d.addEventListener('click', ev => { ev.stopPropagation(); closeMenu(); it.act(); }); m.appendChild(d); });
+  document.body.appendChild(m);
+  m.style.left = Math.max(4, Math.min(x, innerWidth - m.offsetWidth - 4)) + 'px'; m.style.top = Math.max(4, Math.min(y, innerHeight - m.offsetHeight - 4)) + 'px';
+  menuEl = m;
+}
+function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; } }
+document.addEventListener('pointerdown', e => { if (menuEl && !menuEl.contains(e.target)) closeMenu(); if (Browser.popup && !Browser.popup.contains(e.target) && !e.target.closest('[data-b=star],[data-b=downloads],[data-b=lock]')) { if (Browser.popup.dataset.kind !== 'notify') closePopup(); } }, true);
+
+/* ================= lessons ================= */
+const PEOPLE = {
+  rosa: { name: 'Tía Rosa', role: 'Your aunt', color: '#B5533A', i: 'R' },
+  danny: { name: 'Danny', role: 'Your cousin', color: '#2B8466', i: 'D' },
+  lucero: { name: 'Ms. Lucero', role: 'Your boss', color: '#7550B5', i: 'L' },
+  abuelo: { name: 'Abuelo', role: 'Your grandfather', color: '#A8761C', i: 'A' },
+  you: { name: 'You', role: 'Running errands', color: '#3E4656', i: 'Y' }
+};
+const cur = () => { const t = curTab(); return parseURL(t.hist[t.idx]); };
+const at = (host, path) => { const t = curTab(); if (t.hist[t.idx].startsWith('about:')) return false; const u = cur(); return u.host === host && (path == null || u.path === path); };
+const LESSONS = [
+  { id: 'b1', name: 'Getting around', blurb: 'The address bar, links, Back, and search.',
+    how: `<p>The long bar at the top is the <b>address bar</b>. Type a web address there, like vallepubliclibrary.org, and press ${K('Enter')} to go straight to that site. Type ordinary words instead, and it searches the web for them.</p><p>Underlined words and buttons on a page are <b>links</b>. Click one to go somewhere. The <b>Back</b> arrow returns to the page you were just on.</p>`,
+    keys: 'Point at a link without clicking, and its real address appears in the bottom corner of the window. That habit comes in handy later.',
+    start: ['about:newtab'],
+    tasks: [
+      { who: 'rosa', text: `Can you go to the library’s website? Type ${tok('vallepubliclibrary.org')} in the address bar at the top and press Enter.`, par: 2, check: () => at('vallepubliclibrary.org'),
+        hints: [{ t: 'Click the long bar at the top of the browser.', spot: '.omni' }, { t: 'Type vallepubliclibrary.org and press Enter.', spot: '.omni' }] },
+      { who: 'rosa', text: `When is the library open? Find their ${tok('hours')}.`, par: 1, check: () => at('vallepubliclibrary.org', '/hours'),
+        hints: [{ t: 'Click Hours & Locations in the green bar at the top of the library’s page.', spot: '.shead nav' }] },
+      { who: 'rosa', text: `Thanks! Now go ${tok('back')} to the library’s home page.`, par: 1, check: () => at('vallepubliclibrary.org', '/'),
+        hints: [{ t: 'Click the Back arrow at the top left of the browser.', spot: '[data-b=back]' }] },
+      { who: 'danny', text: `I need a recipe for ${tok('green chile stew')}. Search for it: type those words in the address bar, not a web address.`, par: 2, check: () => at('seekaboutweb.net', '/search') && /chile|stew/i.test(cur().q.get('q') || ''),
+        hints: [{ t: 'Click the address bar.', spot: '.omni' }, { t: 'Type green chile stew recipe and press Enter. Words, not an address, mean a search.', spot: '.omni' }] },
+      { who: 'danny', text: `Open the ${tok('Chile Kitchen')} recipe. Skip anything marked Sponsored: those are ads.`, par: 1, check: () => at('chilekitchen.com', '/green-chile-stew'),
+        after: 'Search results often start with ads. The word Sponsored is how you tell.',
+        hints: [{ t: 'Look past the boxed result labeled Sponsored.', spot: '.adbox' }, { t: 'Click the blue title Green Chile Stew | Chile Kitchen.', spot: '.serp' }] }
+    ] },
+  { id: 'b2', name: 'Tabs', blurb: 'New tabs, switching, and closing.',
+    how: `<p>Each <b>tab</b> along the top is its own page, like folders on a desk. Click a tab to switch to it, and click its <b>×</b> to close it.</p><p>Some links open in a new tab by themselves. When that happens, Back won’t work, because the new tab has no history. Switch tabs or close the new one instead.</p><p>To open a link in a new tab on purpose, hold ${K(MOD)} while you click it, or right-click it and choose Open link in new tab.</p>`,
+    keys: 'Too many tabs is a common reason computers feel slow and confusing. Close the ones you’re done with.',
+    start: ['https://valleygazettenews.com/'],
+    tasks: [
+      { who: 'abuelo', text: `Read me the Gazette story about the ${tok('fall festival')}.`, par: 1, check: () => at('valleygazettenews.com', '/festival'),
+        after: 'Did you notice? The story opened in a new tab. Look at the top of the browser: there are two tabs now.',
+        hints: [{ t: 'Click the headline Fall festival returns to the plaza.', spot: '.gzlist' }] },
+      { who: 'abuelo', text: `Now get back to the front page. The Back arrow won’t help: this tab is brand new.`, par: 1, check: () => at('valleygazettenews.com', '/'),
+        hints: [{ t: 'Click the first tab, The Valley Gazette, or close this tab with its ×.', spot: '.tabs' }] },
+      { who: 'abuelo', text: `Open the ${tok('road work')} and ${tok('frost')} stories in their own tabs, but stay on the front page. Hold ${tok(MOD)} while you click each headline.`, par: 2,
+        check: () => at('valleygazettenews.com', '/') && ['/roads', '/weather'].every(p => Browser.tabs.some(t => t.hist[t.idx] === 'https://valleygazettenews.com' + p)),
+        onCheck: () => !at('valleygazettenews.com', '/') && Browser.tabs.length > 1 ? `That switched you to the story. Hold ${MOD} while clicking to open it in the background. Click the front-page tab to keep going.` : null,
+        hints: [{ t: `Hold ${MOD} and click Road work on Main Street. A new tab appears, but you stay put.`, spot: '.gzlist' }, { t: `Do the same with First frost expected this weekend.`, spot: '.gzlist' }] },
+      { who: 'abuelo', text: `Too many tabs! Close every tab except the ${tok('front page')}.`, par: () => Browser.tabs.length - 1, check: () => Browser.tabs.length === 1 && at('valleygazettenews.com', '/'),
+        onCheck: () => !Browser.tabs.some(t => t.hist[t.idx] === 'https://valleygazettenews.com/') ? 'The front page tab got closed. Type valleygazettenews.com in the address bar to bring it back.' : null,
+        after: 'Clean desk, clear head.',
+        hints: [{ t: 'Click the × on each story tab. Leave The Valley Gazette tab open.', spot: '.tabs' }] }
+    ] },
+  { id: 'b3', name: 'Reading addresses', blurb: 'Lookalike sites, the lock, and hovering.',
+    how: `<p>Every website has an address, and the part just before the first single slash is who you’re really talking to. The browser shows that part in <b>bold</b>. In <b>sunrisecu.com.account-verify.co</b>, the real site is account-verify.co, not the bank.</p><p>The <b>lock</b> means the connection is private. It doesn’t mean the site is honest, so read the name too. And <b>point at a link before clicking</b>: its real address shows in the bottom corner.</p>`,
+    keys: 'Crooks register addresses that look almost right: an extra word, a swapped letter, a different ending.',
+    start: ['https://seekaboutweb.net/search?q=sunrise%20credit%20union%20login'],
+    tasks: [
+      { who: 'rosa', text: `I need to log in to my credit union. The real address is ${tok('sunrisecu.com')}. Check the address under each result before you click.`, par: 1, check: () => at('sunrisecu.com', '/login'),
+        after: 'Two of those were fakes: one ad, one with a swapped letter. The address is the tell.',
+        hints: [{ t: 'Read the gray address above each blue title. Only one is exactly sunrisecu.com.', spot: '.serp' }, { t: 'Click Log in | Sunrise Credit Union, the one whose address is sunrisecu.com/login.', spot: '.serp' }] },
+      { who: 'rosa', text: `I got this scary email. Point at the button, without clicking, to see where it really goes. Then ${tok('report it')} as phishing.`, par: 1,
+        setup: () => go('https://mail.seekaboutweb.net/inbox'), check: () => Game.flags.reported,
+        after: 'Phishing means fishing for your password with a fake message. Reporting it moves it to Junk and helps warn others.',
+        hints: [{ t: 'Point at the orange button and look at the bottom-left corner of the window. That’s where the link really goes.', spot: '.mmsg .sbtn' }, { t: 'Don’t click it. Click Report phishing instead.', spot: '[data-act=report]' }] },
+      { who: 'rosa', text: `Just to be safe, go to the real site by typing ${tok('sunrisecu.com')} yourself.`, par: 2, check: () => at('sunrisecu.com'),
+        after: 'Typing the address yourself is the safest way to reach your bank.',
+        hints: [{ t: 'Click the address bar.', spot: '.omni' }, { t: 'Type sunrisecu.com and press Enter.', spot: '.omni' }] }
+    ] },
+  { id: 'b4', name: 'Downloads', blurb: 'The real download button, and where files go.',
+    how: `<p>Download pages are full of ads shaped like download buttons. The real link is usually plainer, and it names the file you expect. Ads say <b>Ad</b> or <b>Advertisement</b> somewhere nearby.</p><p>Once something downloads, a <b>downloads button</b> appears near the top right. It lists your downloads, and <b>Show in folder</b> opens your Downloads folder.</p>`,
+    keys: 'Get programs from the maker’s own website. When in doubt, search for the program and look for the official site, not an ad.',
+    start: ['https://notepadfree.org/download'],
+    tasks: [
+      { who: 'danny', text: `Download ${tok('Notepad Free')} for me. Careful: some of the buttons on this page aren’t what they seem.`, par: 1, check: () => Browser.downloads.some(d => d.name === INSTALLER),
+        hints: [{ t: 'The big colorful buttons are labeled Advertisement.', spot: '.ad' }, { t: `Click the plain link ${INSTALLER} under the heading.`, spot: '.sbody h1' }] },
+      { who: 'danny', text: `Where did it go? Open your ${tok('downloads')} list and choose ${tok('Show in folder')}.`, par: 2, check: () => Game.flags.shownFolder,
+        after: 'Downloads go to the Downloads folder unless you choose otherwise.',
+        hints: [{ t: 'Click the downloads button, the arrow near the top right.', spot: '.dlbtn' }, { t: 'Click Show in folder.', spot: '.popup' }] },
+      { who: 'lucero', text: `My computer needs it too. In these search results, find the ${tok('official')} Notepad Free download page, not an ad.`, par: 1,
+        setup: () => go('https://seekaboutweb.net/search?q=notepad%20free%20download'), check: () => at('notepadfree.org', '/download'),
+        hints: [{ t: 'The boxed result marked Sponsored is notepadfree-download.net. That’s not the maker.', spot: '.adbox' }, { t: 'Click Download Notepad Free | Official site, at notepadfree.org.', spot: '.serp' }] }
+    ] },
+  { id: 'b5', name: 'Pop-ups and scams', blurb: 'Cookie banners, notifications, and fake warnings.',
+    how: `<p>Some pop-ups are normal. <b>Cookie banners</b> ask permission to track you; Reject all or Accept all are both fine. A <b>notifications</b> request lets a site pop messages on your screen. Usually choose Block.</p><p>Others are scams. A page that suddenly says your computer is infected, plays alarms, and gives a phone number is lying. Don’t click anything on it, not even its ✕. <b>Close the tab</b> with the ✕ on the tab itself.</p>`,
+    keys: 'Real warnings don’t come from websites, and no company will ask you to call them from a pop-up.',
+    start: ['https://chilekitchen.com/green-chile-stew'],
+    tasks: [
+      { who: 'rosa', text: `I can’t read the recipe for all the pop-ups! Deal with the ${tok('cookie banner')}, and don’t let this site send ${tok('notifications')}.`, par: 2,
+        setup: () => { const t = curTab(); t.annoy = true; delete t.cookieDone; delete t.notif; render(); },
+        check: () => { const t = curTab(); return !!t.cookieDone && t.notif != null; },
+        after: 'Cookie banners are a choice, not a trap. Notifications are worth blocking unless you really want them.',
+        hints: [{ t: 'Click Reject all (or Accept all) on the dark banner at the bottom.', spot: '.cookie' }, { t: 'In the box at the top that asks about notifications, click Block.', spot: '.popup' }] },
+      { who: 'abuelo', text: `Help! My screen says I have a ${tok('virus')}! What do I do?`, par: 1,
+        setup: () => { openTab('https://pc-security-alert.top/'); sfx.alarm(); },
+        check: () => !Browser.tabs.some(t => parseURL(t.hist[t.idx]).host === 'pc-security-alert.top'),
+        after: 'Closing the tab ends it. If a scam page won’t let go, quitting the browser works too. Never call the number.',
+        hints: [{ t: 'Don’t click anything inside the page, not even the ✕ in the warning box.', spot: '.scambox' }, { t: 'Close the whole tab: click the × on the tab at the top.', spot: '.btab.on .tx' }] },
+      { who: 'rosa', text: `This page says I won a $500 gift card! Don’t claim it. Go to the real store instead: ${tok('shopplazamarket.com')}.`, par: 2,
+        setup: () => go('http://you-won-plaza.top/'), check: () => at('shopplazamarket.com'),
+        after: 'You can’t win a contest you never entered.',
+        hints: [{ t: 'Ignore the form. Click the address bar instead.', spot: '.omni' }, { t: 'Type shopplazamarket.com and press Enter.', spot: '.omni' }] }
+    ] },
+  { id: 'b6', name: 'Coming back later', blurb: 'Bookmarks and history.',
+    how: `<p>The <b>☆ star</b> at the end of the address bar bookmarks the page you’re on. Bookmarks sit on the bar just below, one click away.</p><p>The <b>menu</b> (three dots at the top right) has <b>History</b>: every page you’ve visited, newest first. It’s how you find that page you saw yesterday and forgot to bookmark.</p>`,
+    keys: 'Bookmark the handful of sites you use every week. Use History for everything else.',
+    start: ['https://vallepubliclibrary.org/hours'],
+    tasks: [
+      { who: 'rosa', text: `Bookmark the library’s ${tok('hours')} page so we can find it again.`, par: 1, check: () => Browser.bookmarks.some(b => b.url === 'https://vallepubliclibrary.org/hours'),
+        hints: [{ t: 'Click the ☆ star at the right end of the address bar.', spot: '.star' }] },
+      { who: 'rosa', text: `Now use your ${tok('bookmark')} to get back to the library hours.`, par: 1,
+        setup: () => go('https://seekaboutweb.net/'), check: () => at('vallepubliclibrary.org', '/hours'),
+        hints: [{ t: 'Click Hours & Locations on the bookmarks bar, just under the address bar.', spot: '.bmbar' }] },
+      { who: 'abuelo', text: `Yesterday I read a Gazette story about ${tok('road work')}. Find it in your ${tok('History')}.`, par: 3,
+        setup: () => { Browser.history.push({ url: 'https://valleygazettenews.com/roads', title: 'Road work on Main Street starts Monday | Valley Gazette', when: 'Yesterday', t: Date.now() - 86400000 }, { url: 'https://valleygazettenews.com/', title: 'The Valley Gazette', when: 'Yesterday', t: Date.now() - 86500000 }); },
+        check: () => at('valleygazettenews.com', '/roads'),
+        after: 'History keeps everything, so you don’t have to bookmark everything.',
+        hints: [{ t: 'Click the three-dot menu at the top right of the browser.', spot: '[data-b=menu]' }, { t: 'Choose History.', spot: '[data-b=menu]' }, { t: 'Under Yesterday, click Road work on Main Street.', spot: '.hist' }] }
+    ] },
+  { id: 'b7', name: 'Errands', blurb: 'Real tasks, real traps, all together.',
+    how: '<p>A few everyday errands, each with a trap or two along the way. Search when you don’t know the address, read addresses before you click, and skip the ads.</p>',
+    keys: 'Official government sites end in .gov. A store’s real address never changes.',
+    start: ['about:newtab'],
+    tasks: [
+      { who: 'abuelo', text: `When does the ${tok('Motor Vehicle Division')} open? Find out on the official state site.`, par: 3, check: () => at('mesastate.gov', '/mvd'),
+        hints: [{ t: 'Search for mvd hours in the address bar.', spot: '.omni' }, { t: 'Skip the Sponsored result that charges $49. Click the one at mesastate.gov.', spot: '.serp' }] },
+      { who: 'rosa', text: `Order me a packet of ${tok('chile seeds')} from ${tok('Plaza Market')}, and get as far as checkout.`, par: 6,
+        setup: () => { Browser.cart = []; },
+        check: () => at('shopplazamarket.com', '/checkout') && Browser.cart.length > 0,
+        hints: [{ t: 'Type shopplazamarket.com in the address bar and press Enter.', spot: '.omni' }, { t: 'Click Chile seeds, then Add to cart.', spot: '.sbody' }, { t: 'Click Cart at the top, then Checkout.', spot: '.shead nav' }] },
+      { who: 'danny', text: `Save the green chile stew recipe from Chile Kitchen as a ${tok('PDF')}, without falling for the fake buttons.`, par: 1,
+        setup: () => go('https://chilekitchen.com/green-chile-stew'), check: () => Browser.downloads.some(d => d.name === 'green-chile-stew.pdf'),
+        after: 'That’s every errand. You’re a careful, quick surfer.',
+        hints: [{ t: 'The big buttons are ads. Look for a small link near the top of the recipe.', spot: '.sbody' }, { t: 'Click Save recipe as PDF, under the title.', spot: '.sbody h1' }] }
+    ] }
+];
+function K(k) { return `<kbd>${k}</kbd>`; }
+
+/* ================= game engine ================= */
+const Game = { active: false, li: 0, ti: -1, task: null, moves: 0, par: 0, results: [], waiting: false, hintLevel: 0, gotchas: 0, flags: {} };
+const noteEl = $('#note');
+function note(html, tone = 'tip') { noteEl.innerHTML = html; noteEl.className = 'note ' + tone; }
+function stroke() { if (!Game.active || Game.waiting || !Game.task) return; Game.moves++; renderMoves(); }
+function starsFor(m, p, g) { const s = m <= p ? 3 : m <= p + Math.max(2, Math.ceil(p / 2)) ? 2 : 1; return Math.max(1, s - g); }
+function isUnlocked(i) { return i === 0 || data.settings.unlockAll || !!data.progress[LESSONS[i - 1].id]; }
+Game.flag = k => { Game.flags[k] = true; Game.check(); };
+Game.hovered = () => { if (Game.task && Game.task.setup && Game.active && !Game.waiting) note('See it at the bottom left? That button really goes to <b>account-verify.co</b>, not sunrisecu.com.', 'good'); };
+Game.gotcha = key => {
+  if (!Game.active || Game.waiting) return;
+  Game.gotchas++; renderSafety();
+  note(`Gotcha. ${TRAPS[key].what}`, 'slip');
+  const c = $('#req'); if (c) { c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); }
+};
+Game.check = () => {
+  const t = Game.task; if (!Game.active || !t || Game.waiting) return;
+  if (browserEl.querySelector('.gotcha')) return;
+  if (t.check()) { complete(); return; }
+  if (t.onCheck) { const m = t.onCheck(); if (m) note(m, 'slip'); }
+};
+function startLesson(i) {
+  closeMenu();
+  Object.assign(Browser, { tabs: [], active: null, seq: 0, bookmarks: [], history: [], downloads: [], cart: [], showBar: true, popup: null });
+  hoverWatched = false;
+  const L0 = LESSONS[i];
+  L0.start.forEach(u => { const t = newTabObj(u); Browser.tabs.push(t); logHistory(u); });
+  Browser.active = Browser.tabs[0].id;
+  Object.assign(Game, { active: false, li: i, ti: -1, task: null, results: [], waiting: false, flags: {} });
+  $('#menu').hidden = true; $('#game').hidden = false;
+  $('#stitle').textContent = `Lesson ${i + 1}: ${L0.name}`;
+  render();
+  $('#reqWrap').innerHTML = ''; note('Read the card, then press Start.', 'tip');
+  renderDots(); renderQueue();
+  showCard(`<p class="kicker">Lesson ${i + 1} of ${LESSONS.length}</p><h2>${L0.name}</h2>${L0.how}<div class="howbox">${L0.keys}</div>
+    <p class="keys">Each errand has a <b>par</b>: the clicks and typed entries an expert would need (typing a whole address counts as one). Falling for a trap costs a star. A hint costs one move.</p>
+    <div class="card-actions"><button class="btn primary" id="goL">Start</button><button class="btn" id="backMenu">Back to menu</button></div>`);
+  $('#goL').onclick = () => { hideCard(); Game.active = true; nextTask(); };
+  $('#backMenu').onclick = toMenu;
+  setTimeout(() => { const b = $('#goL'); if (b) b.focus(); }, 60);
+}
+function nextTask() {
+  Game.ti++;
+  const tasks = LESSONS[Game.li].tasks;
+  if (Game.ti >= tasks.length) return lessonReport();
+  const t = Game.task = tasks[Game.ti];
+  Object.assign(Game, { moves: 0, hintLevel: 0, waiting: true, gotchas: 0 });
+  Game.flags = {};
+  if (t.setup) t.setup();
+  Game.par = typeof t.par === 'function' ? Math.max(1, t.par()) : t.par;
+  Game.waiting = false;
+  renderCard(); renderDots(); renderQueue();
+  note('Watch for traps along the way.', 'tip');
+  if (t.check()) note('Already done? Do it again from here, or press Next.', 'tip');
+}
+function renderCard() {
+  const t = Game.task, p = PEOPLE[t.who];
+  $('#reqWrap').innerHTML = `<div class="req" id="req"><div class="who"><span class="avatar" style="background:${p.color}">${p.i}</span><div><span class="sig">${p.name}</span><span class="role">${p.role}</span></div></div>
+    <p class="rtext">${t.text}</p>
+    <div class="parline"><span>Par <b>${Game.par}</b></span><span class="slots" id="slots"></span><span>Moves <b id="mv">0</b></span></div>
+    <div class="safety" id="safety"></div>
+    <div class="req-actions" id="reqActions"><button class="btn small" id="hintBtn">Hint (+1 move)</button></div></div>`;
+  $('#hintBtn').onclick = hint;
+  renderMoves(); renderSafety();
+  typeText($('#req .rtext'));
+}
+function renderSafety() { const s = $('#safety'); if (!s) return; s.innerHTML = `Safety ${[0, 1, 2].map(i => ICON.shield.replace('class="sh"', `class="sh${i < Game.gotchas ? ' lost' : ''}" style="color:${i < Game.gotchas ? 'var(--muted)' : 'var(--green)'}"`)).join('')} ${Game.gotchas ? `<span style="color:var(--red)">${Game.gotchas} gotcha${Game.gotchas > 1 ? 's' : ''}</span>` : 'no traps sprung'}`; }
+let typeTimer = null, finishTyping = null;
+function typeText(target) {
+  clearTimeout(typeTimer);
+  if (finishTyping) finishTyping();
+  if (!target) return;
+  target.style.minHeight = target.offsetHeight + 'px';
+  const nodes = [];
+  const walk = n => [...n.childNodes].forEach(c => { if (c.nodeType === 3) { if (c.textContent.length) nodes.push([c, c.textContent]); c.textContent = ''; } else walk(c); });
+  walk(target);
+  const hidden = new Set();
+  nodes.forEach(([n]) => { if (n.parentNode !== target) { n.parentNode.style.display = 'none'; hidden.add(n.parentNode); } });
+  const caret = el('span', 'caret'); target.appendChild(caret);
+  let ni = 0, ci = 0, done = false;
+  const finish = () => { if (done) return; done = true; finishTyping = null; clearTimeout(typeTimer); nodes.forEach(([n, t]) => { n.textContent = t; }); hidden.forEach(p => { p.style.display = ''; }); caret.remove(); };
+  finishTyping = finish;
+  if (reduced) return finish();
+  const card = target.closest('.req'); if (card) card.addEventListener('pointerdown', finish, { once: true });
+  const step = () => {
+    if (done || !target.isConnected) return;
+    if (ni >= nodes.length) return finish();
+    const [n, t] = nodes[ni];
+    if (ci === 0 && n.parentNode !== target) n.parentNode.style.display = '';
+    ci++; n.textContent = t.slice(0, ci); n.parentNode.insertBefore(caret, n.nextSibling);
+    const ch = t[ci - 1];
+    if (ci >= t.length) { ni++; ci = 0; }
+    if (ch !== ' ' && Math.random() < .45) tone(1700 + Math.random() * 500, .012, 'square', .006);
+    typeTimer = setTimeout(step, /[.!?]/.test(ch) ? 260 : /[,:]/.test(ch) ? 110 : 14 + Math.random() * 18);
+  };
+  typeTimer = setTimeout(step, 280);
+}
+function renderMoves() {
+  const t = Game.task; if (!t) return;
+  const mv = $('#mv'); if (mv) mv.textContent = Game.moves;
+  const s = $('#slots'); if (!s) return;
+  let h = ''; for (let i = 0; i < Math.max(Game.par, Game.moves); i++) h += `<span class="slot${i < Game.moves ? (i < Game.par ? ' used' : ' over') : ''}"></span>`;
+  s.innerHTML = h;
+}
+function complete() {
+  const t = Game.task; if (Game.waiting) return;
+  Game.waiting = true;
+  if (finishTyping) finishTyping();
+  const stars = starsFor(Game.moves, Game.par, Game.gotchas);
+  Game.results.push({ who: t.who, moves: Game.moves, par: Game.par, stars, gotchas: Game.gotchas });
+  const d = Game.moves - Game.par;
+  $('#reqActions').innerHTML = `<span class="stamp" aria-hidden="true">${Game.gotchas ? 'DONE' : 'SAFE'}</span><span class="resline">${d < 0 ? `${-d} under par!` : d === 0 ? 'Right on par.' : `${d} over par.`} <span class="st">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span></span><button class="btn primary small" id="nextT" style="margin-left:auto">${Game.ti + 1 < LESSONS[Game.li].tasks.length ? 'Next errand' : 'Finish lesson'}</button>`;
+  $('#nextT').onclick = nextTask;
+  note(t.after || (stars === 3 ? 'Safe and quick.' : Game.gotchas ? 'Done, but a trap got you along the way. The Gotcha box says what to look for.' : 'Done. There’s a shorter route; the hints show it.'), stars === 3 || t.after ? 'good' : 'tip');
+  sfx.stamp(); renderDots(); renderQueue();
+  setTimeout(() => { const b = $('#nextT'); if (b) b.focus({ preventScroll: true }); }, 60);
+}
+function hint() {
+  const t = Game.task; if (!t || Game.waiting) return;
+  const h = t.hints[Math.min(Game.hintLevel, t.hints.length - 1)];
+  Game.hintLevel++; Game.moves++; renderMoves(); sfx.hint();
+  note(`<b>Hint ${Math.min(Game.hintLevel, t.hints.length)} of ${t.hints.length}.</b> ${esc(h.t)}`, 'tip');
+  if (h.spot) document.querySelectorAll(h.spot).forEach(x => { x.classList.remove('spot'); void x.offsetWidth; x.classList.add('spot'); setTimeout(() => x.classList.remove('spot'), 4600); });
+}
+function renderDots() { $('#rdots').innerHTML = LESSONS[Game.li].tasks.map((t, i) => { const r = Game.results[i]; return `<span class="rdot${r ? ' s' + r.stars : ''}${i === Game.ti && !Game.waiting ? ' cur' : ''}"></span>`; }).join(''); }
+function renderQueue() { $('#queue').innerHTML = '<h4>Errands in this lesson</h4>' + LESSONS[Game.li].tasks.map((t, i) => `<div class="${i < Game.results.length ? 'done' : ''}">${i === Game.ti ? '▸ ' : ''}${PEOPLE[t.who].name}: errand ${i + 1}</div>`).join(''); }
+function lessonReport() {
+  Game.active = false; Game.task = null;
+  const L0 = LESSONS[Game.li];
+  const tm = Game.results.reduce((a, r) => a + r.moves, 0), tp = Game.results.reduce((a, r) => a + r.par, 0), tg = Game.results.reduce((a, r) => a + r.gotchas, 0);
+  let stars = tm <= tp ? 3 : tm <= Math.ceil(tp * 1.5) ? 2 : 1; stars = Math.max(1, stars - Math.min(2, tg));
+  const prev = data.progress[L0.id];
+  data.progress[L0.id] = { stars: Math.max(stars, prev ? prev.stars : 0) };
+  save();
+  const next = LESSONS[Game.li + 1];
+  showCard(`<p class="kicker">Lesson ${Game.li + 1} complete</p><h2>${L0.name}</h2>
+    <div class="bigstars">${[0, 1, 2].map(i => `<span class="${i < stars ? '' : 'off'}">★</span>`).join('')}</div>
+    <p>${tg ? `${tg} trap${tg > 1 ? 's' : ''} got you this time. Each Gotcha box said what to watch for. A replay is a good way to make it stick.` : stars === 3 ? 'No traps sprung, and right on pace.' : `No traps sprung. Finish in ${tp} moves or fewer for the third star.`}</p>
+    <table class="report">${Game.results.map((r, i) => `<tr><td>Errand ${i + 1}: ${PEOPLE[r.who].name}${r.gotchas ? ` <span style="color:var(--red)">(${r.gotchas} gotcha${r.gotchas > 1 ? 's' : ''})</span>` : ''}</td><td class="num">${r.moves} moves, par ${r.par}</td><td>${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}</td></tr>`).join('')}</table>
+    <div class="card-actions">${next ? `<button class="btn primary" id="rNext">Next: ${next.name}</button>` : ''}<button class="btn${next ? '' : ' primary'}" id="rAgain">Replay</button><button class="btn" id="rMenu">Menu</button></div>`);
+  if (next) $('#rNext').onclick = () => { hideCard(); startLesson(Game.li + 1); };
+  $('#rAgain').onclick = () => { hideCard(); startLesson(Game.li); };
+  $('#rMenu').onclick = toMenu;
+  sfx.stamp();
+}
+function showCard(h) { $('#card').innerHTML = h; $('#overlay').hidden = false; }
+function hideCard() { $('#overlay').hidden = true; }
+function toMenu() { hideCard(); closeMenu(); Game.active = false; Game.task = null; $('#game').hidden = true; $('#menu').hidden = false; renderMenu(); }
+$('#toMenu').onclick = toMenu;
+function renderMenu() {
+  const total = LESSONS.reduce((a, l) => a + ((data.progress[l.id] || {}).stars || 0), 0);
+  const nextIdx = LESSONS.findIndex((l, i) => isUnlocked(i) && !data.progress[l.id]);
+  $('#lessons').innerHTML = LESSONS.map((L0, i) => { const pr = data.progress[L0.id], un = isUnlocked(i); return `<button class="ltab${un ? '' : ' locked'}${i === nextIdx ? ' next' : ''}" data-i="${i}"><span class="ln"><i></i>Lesson ${i + 1}</span><h3>${L0.name}</h3><p>${L0.blurb}</p><span class="lstars">${pr ? '★'.repeat(pr.stars) + '☆'.repeat(3 - pr.stars) : un ? '' : 'Locked'}</span></button>`; }).join('');
+  $('#lessons').querySelectorAll('.ltab').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.i; if (isUnlocked(i)) startLesson(i); }));
+  $('#menuTotal').textContent = `${total} of ${LESSONS.length * 3} stars. Each lesson opens the next.`;
+}
+const sSound = $('#sSound'), sUnlock = $('#sUnlock'), dlg = $('#settings');
+$('#openSettings').onclick = () => { sSound.checked = data.settings.sound; sUnlock.checked = data.settings.unlockAll; dlg.showModal(); };
+sSound.onchange = () => { data.settings.sound = sSound.checked; save(); };
+sUnlock.onchange = () => { data.settings.unlockAll = sUnlock.checked; save(); renderMenu(); };
+$('#sReset').onclick = () => { if (confirm('Clear all stars?')) { data.progress = {}; save(); renderMenu(); } };
+$('#sClose').onclick = () => dlg.close();
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenu(); if (Browser.popup && Browser.popup.dataset.kind !== 'notify') closePopup(); } });
+renderMenu();
+})();
+</script>
+</body>
+</html>

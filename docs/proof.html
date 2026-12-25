@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Proof: a keyboard and editing game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#DEE2E7; --clip:#E8EBEF; --paper:#FFFFFF; --sheet:#FFFFFF; --ink:#1C2232; --muted:#5A6375;
+  --line:rgba(28,34,50,.13); --line-strong:rgba(28,34,50,.32);
+  --red:#C2362B; --red-soft:rgba(194,54,43,.1); --blue:#2B4C9B; --blue-soft:rgba(43,76,155,.12); --green:#2A8556; --gold:#B88A1E;
+  --slip-bg:#FBE7E4; --good-bg:#E2F3EA; --rule:rgba(43,76,155,.12);
+  --sel:#2D63E2; --shadow:0 14px 34px -16px rgba(20,25,40,.45);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#14171C; --clip:#1B1F26; --paper:#242932; --sheet:#F4F2EC; --ink:#E9ECF2; --muted:#A3AABA;
+    --line:rgba(233,236,242,.11); --line-strong:rgba(233,236,242,.3);
+    --red:#FF7A6E; --red-soft:rgba(255,122,110,.12); --blue:#8AA6FF; --blue-soft:rgba(138,166,255,.16); --green:#5FD199; --gold:#E2B64E;
+    --slip-bg:rgba(255,122,110,.12); --good-bg:rgba(95,209,153,.12); --rule:rgba(43,76,155,.14);
+    --sel:#4F7EF0; --shadow:0 14px 34px -16px rgba(0,0,0,.7);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14171C; --clip:#1B1F26; --paper:#242932; --sheet:#F4F2EC; --ink:#E9ECF2; --muted:#A3AABA;
+  --line:rgba(233,236,242,.11); --line-strong:rgba(233,236,242,.3);
+  --red:#FF7A6E; --red-soft:rgba(255,122,110,.12); --blue:#8AA6FF; --blue-soft:rgba(138,166,255,.16); --green:#5FD199; --gold:#E2B64E;
+  --slip-bg:rgba(255,122,110,.12); --good-bg:rgba(95,209,153,.12); --rule:rgba(43,76,155,.14);
+  --sel:#4F7EF0; --shadow:0 14px 34px -16px rgba(0,0,0,.7);
+  color-scheme:dark;
+}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--ink);font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+[hidden]{display:none !important}
+button,input{font:inherit;color:inherit}
+.btn{border:1px solid var(--line-strong);background:var(--paper);border-radius:999px;padding:.55em 1.15em;font-weight:700;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn.small{padding:.3em .85em;font-size:14px}
+.btn:focus-visible,.lcard:focus-visible,.tb:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.screen{height:100%}
+.tok{display:inline;padding:0 .25em;border-radius:.25em;background:var(--blue-soft);font-weight:700;white-space:nowrap}
+kbd{font-family:inherit;font-size:.88em;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--paper);white-space:nowrap}
+
+/* menu */
+#menu{overflow:auto}
+.menu-wrap{max-width:1080px;margin:0 auto;padding:36px 28px 48px}
+.menu-top{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.menu-top h1{margin:0;font-size:clamp(50px,7.5vw,90px);line-height:.9;letter-spacing:-.03em}
+.menu-top h1 .mk{font-family:Caveat,cursive;color:var(--red);font-size:.55em;letter-spacing:0;vertical-align:.55em;margin-left:.1em}
+.menu-top p{margin:.55em 0 0;color:var(--muted);font-size:19px;max-width:38em}
+.lessons{margin-top:30px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+.lcard{position:relative;background:var(--sheet);color:#1C2232;border:none;border-radius:4px;padding:20px 20px 18px 34px;text-align:left;cursor:pointer;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px;min-height:178px;transition:transform .15s;background-image:repeating-linear-gradient(transparent 0 27px,var(--rule) 27px 28px)}
+.lcard::before{content:"";position:absolute;left:22px;top:0;bottom:0;width:1.5px;background:var(--red);opacity:.55}
+.lcard:hover:not(.locked){transform:translateY(-4px) rotate(-.4deg)}
+.lcard .ln{font-family:Caveat,cursive;font-size:26px;line-height:1;color:#C2362B}
+.lcard h3{margin:0;font-size:22px;line-height:1.15}
+.lcard p{margin:0;font-size:14.5px;color:#4E5668}
+.lcard .lstars{margin-top:auto;color:#A07612;letter-spacing:2px;font-size:19px}
+.lcard.locked{opacity:.5;cursor:not-allowed}
+.lcard.next{box-shadow:0 0 0 3px var(--blue),var(--shadow)}
+.menu-foot{margin-top:30px;color:var(--muted)}
+
+/* game */
+#game{display:grid;grid-template-rows:auto 1fr;height:100%}
+.hud{display:flex;align-items:center;gap:18px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--clip)}
+.hud .brand{font-weight:700;font-size:20px}
+.hud .stitle{color:var(--muted)}
+.rdots{display:flex;gap:7px;flex:1;justify-content:center}
+.rdot{width:11px;height:11px;border-radius:50%;background:var(--line)}
+.rdot.cur{box-shadow:0 0 0 2px var(--blue);background:var(--paper)}
+.rdot.s3{background:var(--green)} .rdot.s2{background:var(--gold)} .rdot.s1{background:var(--red)}
+.main{display:grid;grid-template-columns:330px minmax(0,1fr);min-height:0}
+.clip{background:var(--clip);border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+.desk{overflow:auto;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-content:start}
+.req{position:relative;background:var(--paper);border-radius:6px 6px 14px 14px;padding:20px 18px 16px;box-shadow:var(--shadow);border-top:6px double var(--red)}
+.req.shake{animation:shake .42s}
+@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.who{display:flex;align-items:center;gap:11px}
+.avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;flex:none}
+.sig{font-family:Caveat,"Segoe Print","Bradley Hand",cursive;font-size:27px;line-height:1}
+.role{display:block;font-size:13px;color:var(--muted)}
+.rtext{font-size:17px;line-height:1.5;margin:12px 0 4px}
+.caret{display:inline-block;width:2px;height:1.05em;background:var(--red);vertical-align:-3px;margin-left:1px;animation:caret 1s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
+.prog{margin-top:12px;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.pbar{flex:1;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--green);transition:width .3s}
+.parline{margin-top:14px;display:flex;align-items:center;gap:10px;font-size:14px}
+.parline b{font-size:16px}
+.slots{display:flex;gap:3px;flex-wrap:wrap;flex:1}
+.slot{width:10px;height:10px;border-radius:50%;border:2px solid var(--line-strong)}
+.slot.used{background:var(--blue);border-color:var(--blue)}
+.slot.over{background:var(--red);border-color:var(--red)}
+.req-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.stamp{flex:none;border:3px solid var(--red);color:var(--red);font-weight:700;letter-spacing:.12em;padding:0 9px;border-radius:5px;transform:rotate(-8deg);font-size:15px;animation:stamp .38s cubic-bezier(.2,1.6,.4,1);pointer-events:none}
+@keyframes stamp{from{transform:rotate(-8deg) scale(2.4);opacity:0}}
+.resline{font-weight:700}
+.resline .st{color:var(--gold);letter-spacing:2px}
+.note{border-radius:12px;padding:11px 14px;background:var(--paper);border-left:5px solid var(--blue);font-size:15.5px;line-height:1.45;box-shadow:var(--shadow)}
+.note.slip{border-color:var(--red);background:var(--slip-bg)}
+.note.good{border-color:var(--green);background:var(--good-bg)}
+.queue{font-size:14px;color:var(--muted)}
+.queue h4{margin:0 0 4px;font-size:13px}
+.queue div{padding:2px 0}
+.queue .done{text-decoration:line-through;opacity:.7}
+
+/* galley panels */
+.panel{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ptitle{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ptitle h2{margin:0;font-size:17px}
+.ptitle .sub{font-size:13.5px;color:var(--muted)}
+.ptitle .left{margin-left:auto;font-size:13.5px;font-weight:700;color:var(--red)}
+.ptitle .left.clean{color:var(--green)}
+.sheet{position:relative;background:var(--sheet);color:#1C2232;border-radius:4px;box-shadow:var(--shadow);padding:26px 30px 26px 46px;font-family:Georgia,"Times New Roman",serif;font-size:18px;line-height:1.75;min-height:230px;background-image:repeating-linear-gradient(transparent 0 31px,var(--rule) 31px 32px);background-position:0 18px}
+.sheet::before{content:"";position:absolute;left:30px;top:0;bottom:0;width:1.5px;background:#C2362B;opacity:.4}
+.proof p{margin:0 0 .7em;white-space:pre-wrap;overflow-wrap:anywhere}
+.proof .del{color:#C2362B;text-decoration:line-through;text-decoration-thickness:2px;background:rgba(194,54,43,.08);border-radius:2px}
+.proof .ins{color:#C2362B;font-family:Caveat,cursive;font-size:1.3em;line-height:1;background:rgba(194,54,43,.08);border-radius:3px;padding:0 1px}
+.proof .ins.first::before{content:"‸";font-family:Georgia,serif;font-size:.8em;margin-right:1px}
+.proof .mark{font-family:Georgia,serif;font-size:.9em}
+.proof.clean{outline:3px solid #2A8556;outline-offset:-3px}
+.legend{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px}
+.legend span b{color:var(--red);font-weight:400}
+.legend .lx{text-decoration:line-through;text-decoration-color:var(--red)}
+.etool{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tb{height:30px;padding:0 10px;border:1px solid var(--line-strong);background:var(--paper);border-radius:7px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:13.5px}
+.tb.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.capsbadge{font-size:12.5px;font-weight:700;color:#fff;background:var(--red);border-radius:999px;padding:1px 9px;margin-left:auto}
+.editor{outline:none;cursor:text;white-space:pre-wrap;overflow-wrap:anywhere;caret-color:#C2362B}
+.editor:focus{box-shadow:var(--shadow),0 0 0 3px var(--blue)}
+.editor div{margin:0 0 .7em}
+.editor.marks div::after{content:"¶";color:#2B4C9B;opacity:.55;margin-left:2px}
+.editor ::selection{background:rgba(45,99,226,.28)}
+.fbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 10px;box-shadow:var(--shadow);font-size:14px}
+.fbar label{color:var(--muted)}
+.fbar input{border:1px solid var(--line-strong);border-radius:7px;padding:3px 8px;width:130px;background:var(--bg);outline:none;white-space:pre}
+.fbar input:focus{border-color:var(--sel);box-shadow:0 0 0 3px rgba(45,99,226,.18)}
+.fbar .cnt{color:var(--muted);font-size:13px;min-width:70px}
+.formsheet{display:grid;gap:14px;font-family:"Atkinson Hyperlegible",system-ui,sans-serif;font-size:16px;line-height:1.4}
+.formsheet label{display:grid;gap:4px;font-weight:700;font-size:14px}
+.formsheet input{border:1px solid rgba(28,34,50,.3);border-radius:8px;padding:8px 10px;background:#fff;color:#1C2232;font-size:17px;outline:none}
+.formsheet input:focus{border-color:#2D63E2;box-shadow:0 0 0 3px rgba(45,99,226,.2)}
+.formsheet input.ok{border-color:#2A8556;background:#F1FAF5}
+.switcher{display:grid;place-items:center;text-align:center;gap:10px;font-family:"Atkinson Hyperlegible",system-ui,sans-serif}
+.switcher .big{font-size:22px;font-weight:700}
+.switcher .keys2{font-size:30px}
+.switcher .st{font-size:15px;color:#5A6375}
+.spot{position:relative;z-index:3;animation:spot 1.1s ease-in-out 4}
+@keyframes spot{50%{box-shadow:0 0 0 3px var(--gold),0 0 0 9px rgba(226,182,78,.38)}}
+
+.overlay{position:fixed;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);z-index:950;padding:20px;overflow:auto}
+.card{background:var(--paper);border-radius:8px 8px 22px 22px;border-top:8px double var(--red);padding:26px 30px;max-width:620px;width:100%;box-shadow:var(--shadow);animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.94);opacity:0}}
+.card h2{margin:0 0 4px;font-size:34px;line-height:1.08;letter-spacing:-.015em}
+.card .kicker{margin:0;font-family:Caveat,cursive;font-size:28px;line-height:1;color:var(--red)}
+.card p{margin:.7em 0}
+.howbox{background:var(--clip);border-radius:12px;padding:12px 16px;font-size:16px}
+.keys{font-size:14px;color:var(--muted)}
+.card-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.tw{display:grid;gap:10px;margin:12px 0}
+.twbox{border-radius:8px;padding:12px 14px;background:#fff;color:#1C2232;font-size:16px;line-height:1.55;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1);white-space:pre-wrap}
+.twbox.mono{font-family:"Courier New",Courier,monospace;background:#FBF8F0}
+.twbox.prop{font-family:Georgia,serif}
+.twbox .gap{background:rgba(194,54,43,.18);border-radius:2px}
+.twlabel{font-size:13px;color:var(--muted);margin-bottom:-6px}
+.report{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
+.report td{padding:6px 4px;border-bottom:1px solid var(--line)}
+.report td:last-child{text-align:right;color:var(--gold);letter-spacing:2px;white-space:nowrap}
+.report .num{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.bigstars{font-size:46px;letter-spacing:6px;color:var(--gold);line-height:1}
+.bigstars .off{color:var(--line-strong)}
+dialog{border:none;border-radius:20px;padding:24px 26px;background:var(--paper);color:var(--ink);box-shadow:var(--shadow);width:min(440px,92vw)}
+dialog::backdrop{background:rgba(10,12,22,.45)}
+dialog h2{margin:0 0 10px}
+.set-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.set-row small{display:block;color:var(--muted);font-size:13px;line-height:1.3}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue)}
+@media (max-width:1180px){ .desk{grid-template-columns:1fr} }
+@media (max-width:900px){
+  .main{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  .clip{border-right:none;border-bottom:1px solid var(--line);max-height:44vh}
+  .queue{display:none}
+}
+@media (prefers-reduced-motion: reduce){
+  .req.shake{animation:none;outline:3px solid var(--red)}
+  .spot{animation:none;box-shadow:0 0 0 3px var(--gold)}
+  .stamp,.card{animation:none}
+}
+.allgames{display:inline-block;margin-bottom:10px;font-size:15px;font-weight:700;color:var(--muted);text-decoration:none}
+.allgames:hover{color:var(--ink);text-decoration:underline}
+</style>
+</head>
+<body>
+<section id="menu" class="screen">
+  <div class="menu-wrap">
+    <div class="menu-top">
+      <div>
+        <a class="allgames" id="allGames" href="index.html">← All games</a>
+        <h1>Proof<span class="mk">‸ed</span></h1>
+        <p>You’re the copy editor. Each page comes back marked in red pencil. Make your copy match, in as few keystrokes and clicks as you can.</p>
+      </div>
+      <button class="btn small" id="openSettings">Settings</button>
+    </div>
+    <div class="lessons" id="lessons"></div>
+    <div class="menu-foot" id="menuTotal"></div>
+  </div>
+</section>
+
+<section id="game" class="screen" hidden>
+  <div class="hud">
+    <button class="btn small" id="toMenu">Menu</button>
+    <span class="brand">Proof</span>
+    <span class="stitle" id="stitle"></span>
+    <div class="rdots" id="rdots"></div>
+  </div>
+  <div class="main">
+    <aside class="clip">
+      <div id="reqWrap"></div>
+      <div class="note" id="note" aria-live="polite"></div>
+      <div class="queue" id="queue"></div>
+    </aside>
+    <div class="desk" id="desk"></div>
+  </div>
+</section>
+
+<div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
+
+<dialog id="settings">
+  <h2>Settings</h2>
+  <div class="set-row"><label for="sSound">Sound</label><input type="checkbox" id="sSound"></div>
+  <div class="set-row"><label for="sUnlock">Unlock every lesson<small>For teachers, or anyone who wants to skip ahead.</small></label><input type="checkbox" id="sUnlock"></div>
+  <div class="set-row"><span>Progress</span><button class="btn small" id="sReset">Reset progress</button></div>
+  <div class="card-actions"><button class="btn primary" id="sClose">Done</button></div>
+</dialog>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const tok = s => `<span class="tok">${esc(s)}</span>`;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || '') || /Mac OS X/.test(navigator.userAgent);
+const MOD = isMac ? '⌘' : 'Ctrl';
+const K = k => `<kbd>${k}</kbd>`;
+const RET = isMac ? 'Return' : 'Enter';
+const WORDMOD = isMac ? 'Option' : 'Ctrl';
+const LINE_END = isMac ? `${K('⌘')}-${K('→')}` : K('End');
+const LINE_START = isMac ? `${K('⌘')}-${K('←')}` : K('Home');
+const SWITCH = isMac ? `${K('⌘')}-${K('Tab')}` : `${K('Alt')}-${K('Tab')}`;
+const modDown = e => isMac ? e.metaKey : e.ctrlKey;
+
+const KEY = 'proof:v1';
+let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+const data = { progress: Object.assign({}, saved.progress), settings: Object.assign({ sound: true, unlockAll: false }, saved.settings) };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
+let actx = null;
+function tone(f, d = .16, type = 'sine', v = .1, delay = 0) {
+  if (!data.settings.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d + .03);
+  } catch (e) {}
+}
+const sfx = {
+  fix() { tone(740, .1, 'sine', .06); tone(1110, .12, 'sine', .04, .05); },
+  slip() { tone(210, .2, 'triangle', .08); tone(180, .24, 'triangle', .05, .07); },
+  stamp() { tone(110, .12, 'square', .07); tone(880, .3, 'sine', .08, .08); tone(1320, .35, 'sine', .05, .16); },
+  hint() { tone(990, .12, 'sine', .05); }
+};
+
+/* ================= diff & proof marks ================= */
+const tokenize = s => s.match(/[\p{L}\p{N}’']+|\n|\u2028| |[^\s]/gu) || [];
+function diff(a, b) {
+  const A = tokenize(a), B = tokenize(b), n = A.length, m = B.length;
+  const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const ops = []; let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (A[i] === B[j]) { ops.push(['eq', A[i]]); i++; j++; }
+    else if (L[i + 1][j] >= L[i][j + 1]) { ops.push(['del', A[i]]); i++; }
+    else { ops.push(['ins', B[j]]); j++; }
+  }
+  while (i < n) ops.push(['del', A[i++]]);
+  while (j < m) ops.push(['ins', B[j++]]);
+  return ops;
+}
+function proofHTML(cur, target) {
+  const ops = diff(cur, target);
+  let h = '<p>', changes = 0, prev = 'eq';
+  for (const [k, t] of ops) {
+    if (k !== 'eq' && prev === 'eq') changes++;
+    if (k === 'eq') {
+      h += t === '\n' ? '</p><p>' : t === '\u2028' ? '<br>' : esc(t);
+    } else if (k === 'del') {
+      h += `<span class="del">${t === ' ' ? '␣' : t === '\n' ? '<span class="mark">¶</span>' : t === '\u2028' ? '<span class="mark">↵</span>' : esc(t)}</span>`;
+    } else {
+      const first = prev !== 'ins' ? ' first' : '';
+      if (t === '\n') h += `<span class="ins${first}"><span class="mark">¶</span></span></p><p>`;
+      else if (t === '\u2028') h += `<span class="ins${first}"><span class="mark">↵</span></span><br>`;
+      else h += `<span class="ins${first}">${t === ' ' ? '␣' : esc(t)}</span>`;
+    }
+    prev = k;
+  }
+  return { html: h + '</p>', changes };
+}
+
+/* ================= editor ================= */
+let ed = null, lastReplace = null;
+function setText(t) {
+  ed.innerHTML = t.split('\n').map(p => `<div>${p ? esc(p).replace(/\u2028/g, '\n') + (p.endsWith('\u2028') ? '<br>' : '') : '<br>'}</div>`).join('');
+}
+function inline(n) {
+  let s = ''; const kids = [...n.childNodes];
+  kids.forEach((c, i) => {
+    if (c.nodeType === 3) s += c.textContent.replace(/\n/g, '\u2028');
+    else if (c.nodeName === 'BR') { if (i < kids.length - 1) s += '\u2028'; }
+    else if (c.nodeName === 'DIV' || c.nodeName === 'P') s += (s ? '\n' : '') + inline(c);
+    else s += inline(c);
+  });
+  return s;
+}
+function getText() {
+  if (!ed) return '';
+  const out = [];
+  [...ed.childNodes].forEach(n => {
+    if (n.nodeType === 3) { if (n.textContent) out.push(n.textContent.replace(/\n/g, '\u2028')); }
+    else if (n.nodeName === 'BR') { if (ed.childNodes.length > 1) out.push(''); }
+    else out.push(inline(n));
+  });
+  return out.join('\n').replace(/\u00a0/g, ' ');
+}
+
+/* ================= lessons ================= */
+const PEOPLE = {
+  lucero: { name: 'Ms. Lucero', role: 'Editor in chief', color: '#7550B5', i: 'L' },
+  rosa: { name: 'Tía Rosa', role: 'Your aunt', color: '#B5533A', i: 'R' },
+  danny: { name: 'Danny', role: 'Your cousin', color: '#2B8466', i: 'D' },
+  abuelo: { name: 'Abuelo', role: 'Retired typesetter', color: '#A8761C', i: 'A' },
+  romero: { name: 'Mr. Romero', role: 'Your landlord', color: '#3D69B0', i: 'R' }
+};
+const LESSONS = [
+  { id: 'l1', name: 'Typing basics', blurb: 'Click to place the cursor, Backspace, Shift, and Caps Lock.',
+    how: `<p>The blinking line in your copy is the <b>cursor</b>. Click anywhere in the text to put it there. Typing adds letters at the cursor, and ${K('Backspace')} (${isMac ? K('delete') + ' on a Mac' : 'the key above Enter'}) erases the letter just before it.</p><p>Hold ${K('Shift')} for a capital letter. ${K('Caps Lock')} turns capitals on and leaves them on until you press it again, which is handy for a few words and a nuisance when it happens by accident.</p>`,
+    keys: 'Every key you press and every click in the work area counts as one move. Fix what the red marks ask for, and the marks disappear as you go.',
+    tasks: [
+      { who: 'lucero', text: `Add the word ${tok('morning')} at the end, before the period.`, start: 'The open house is on Saturday.', target: 'The open house is on Saturday morning.', par: 9,
+        hints: [{ t: 'Click just before the period at the end of your copy.', spot: '#ed' }, { t: 'Type a space, then the word morning.', spot: '#ed' }] },
+      { who: 'lucero', text: `There’s an extra ${tok('a')}. Take it out.`, start: 'Please bring a a dish to share.', target: 'Please bring a dish to share.', par: 3,
+        hints: [{ t: 'Click right after the second a, before the word dish.', spot: '#ed' }, { t: 'Press Backspace twice: once for the a, once for the space before it.', spot: '#ed' }] },
+      { who: 'romero', text: `Fix the capitals: ${tok('please')} should start with a capital, and ${tok('id')} should be all capitals.`, start: 'please bring your id.', target: 'Please bring your ID.', par: 9,
+        hints: [{ t: 'Click right after the first p, press Backspace, then hold Shift and type P.', spot: '#ed' }, { t: 'Double-click id to select it. Hold Shift and type ID; typing replaces what’s selected.', spot: '#ed' }] },
+      { who: 'danny', text: `I typed this with ${tok('Caps Lock')} on by mistake. When a whole line is backwards, it’s often fastest to select everything and retype it.`, start: 'dON\'T FORGET THE CHAIRS.', target: 'Don\'t forget the chairs.', par: 27,
+        after: 'If your capitals come out backwards, check the Caps Lock key. Many keyboards have a little light on it.',
+        hints: [{ t: `Click in your copy, then press ${MOD}-A to select everything.`, spot: '#ed' }, { t: 'Make sure Caps Lock is off, then type the sentence correctly. Typing replaces the selection.', spot: '#ed' }] }
+    ] },
+  { id: 'l2', name: 'Selecting', blurb: 'Double-click, triple-click, drag, and Shift-click.',
+    how: `<p>Before you can change a chunk of text, you <b>select</b> it, and it turns blue. Then typing replaces it, and ${K('Backspace')} deletes it.</p><p><b>Double-click</b> selects a word. <b>Triple-click</b> selects a whole paragraph. <b>Drag</b> across text to select exactly what you want. Or click at one end, hold ${K('Shift')}, and click at the other.</p>`,
+    keys: 'Selecting first, then typing, is almost always fewer moves than backspacing letter by letter.',
+    tasks: [
+      { who: 'lucero', text: `The meeting moved. Change ${tok('Tuesday')} to ${tok('Thursday')}.`, start: 'The meeting is on Tuesday.', target: 'The meeting is on Thursday.', par: 11,
+        hints: [{ t: 'Double-click Tuesday to select the whole word.', spot: '#ed' }, { t: 'Hold Shift and type Thursday. It replaces the selection.', spot: '#ed' }] },
+      { who: 'lucero', text: `Delete the middle sentence, ${tok('The lot is closed.')}`, start: 'Bring a dish. The lot is closed. Park on the street.', target: 'Bring a dish. Park on the street.', par: 4,
+        hints: [{ t: 'Click just before The.', spot: '#ed' }, { t: 'Hold Shift and click just before Park. Everything between turns blue.', spot: '#ed' }, { t: 'Press Backspace.', spot: '#ed' }] },
+      { who: 'lucero', text: 'Delete the whole middle paragraph about parking.', start: 'Welcome to the open house!\nThe parking lot is closed today.\nPlease sign in at the door.', target: 'Welcome to the open house!\nPlease sign in at the door.', par: 4,
+        after: 'Triple-click grabs a whole paragraph in one go.',
+        hints: [{ t: 'Triple-click anywhere in the middle paragraph.', spot: '#ed' }, { t: 'Press Backspace. The whole paragraph goes at once.', spot: '#ed' }] }
+    ] },
+  { id: 'l3', name: 'Cut, copy, paste, undo', blurb: 'Move text around, and take back mistakes.',
+    how: `<p><b>Cut</b> (${K(MOD)}-${K('X')}) removes the selection and holds onto it. <b>Copy</b> (${K(MOD)}-${K('C')}) holds onto it without removing it. <b>Paste</b> (${K(MOD)}-${K('V')}) puts it wherever the cursor is.</p><p><b>Undo</b> (${K(MOD)}-${K('Z')}) takes back your last change. Press it again to go back further. It’s the most useful shortcut there is, because it means you can’t really break anything.</p>`,
+    keys: `The shortcut keys sit together in the bottom-left corner: Z for undo, X for cut, C for copy, V for paste.`,
+    tasks: [
+      { who: 'lucero', text: 'Swap the two sentences, so the dish comes first.', start: 'Park on the street. Bring a dish.', target: 'Bring a dish. Park on the street.', par: 8,
+        hints: [{ t: 'Select Park on the street. and the space after it: click at the very start, hold Shift, and click just before Bring.', spot: '#ed' }, { t: `Press ${MOD}-X to cut it.`, spot: '#ed' }, { t: `Click at the very end, type a space, press ${MOD}-V to paste, then Backspace the extra space at the end.`, spot: '#ed' }] },
+      { who: 'rosa', text: `Repeat ${tok('Name tags.')} at the end. Copy it instead of typing it again.`, start: 'Name tags. Coffee.', target: 'Name tags. Coffee. Name tags.', par: 7,
+        hints: [{ t: 'Click at the very start, hold Shift, and click just after the first period.', spot: '#ed' }, { t: `Press ${MOD}-C to copy.`, spot: '#ed' }, { t: `Click at the very end, type a space, and press ${MOD}-V.`, spot: '#ed' }] },
+      { who: 'abuelo', text: `Here’s a brave one. Select everything and delete it. Then press ${MOD}-Z and watch it all come back.`, start: 'Don’t panic. Undo brings things back.', target: 'Don’t panic. Undo brings things back.', par: 4, undoTask: true,
+        after: 'Undo is your safety net. Whenever something goes wrong, try it first.',
+        hints: [{ t: `Click in your copy and press ${MOD}-A, then Backspace.`, spot: '#ed' }, { t: `Now press ${MOD}-Z.`, spot: '#ed' }] }
+    ] },
+  { id: 'l4', name: 'Lines and paragraphs', blurb: 'Return, Shift-Return, and joining lines.',
+    how: `<p>${K(RET)} starts a <b>new paragraph</b>, with a little space above it. ${K('Shift')}-${K(RET)} starts a <b>new line in the same paragraph</b>, with no extra space. That’s what you want for an address or a poem.</p><p>In the red marks, ¶ means a new paragraph and ↵ means a new line. The ¶ button above your copy shows where your paragraphs end.</p>`,
+    keys: `Don’t press ${RET} at the end of every line. The text wraps by itself, and stray returns leave ragged lines when the page changes size.`,
+    tasks: [
+      { who: 'danny', text: `Break the note into three paragraphs, after ${tok('Rosa,')} and after ${tok('recipe.')}`, start: 'Dear Rosa, Thank you for the recipe. Love, Danny', target: 'Dear Rosa,\nThank you for the recipe.\nLove, Danny', par: 6,
+        hints: [{ t: 'Click just before Thank and press Backspace to remove the space.', spot: '#ed' }, { t: `Press ${RET}. Then do the same just before Love.`, spot: '#ed' }] },
+      { who: 'rosa', text: `Put my address on three lines, but keep it one paragraph. That’s ${tok('Shift')} plus ${tok(RET)}.`, start: 'Tía Rosa 12 Kit Carson Road Taos, NM 87571', target: 'Tía Rosa\u202812 Kit Carson Road\u2028Taos, NM 87571', par: 8,
+        onCheck: cur => /\n/.test(cur) ? `That made a new paragraph (¶). Press ${MOD}-Z, then use Shift-${RET} for a new line (↵).` : null,
+        hints: [{ t: 'Click just before 12 and press Backspace to remove the space.', spot: '#ed' }, { t: `Hold Shift and press ${RET}. Then do the same before Taos.`, spot: '#ed' }] },
+      { who: 'lucero', text: 'Someone pressed Return at the end of every line. Join these back into one paragraph.', start: 'The open house starts\nat ten and ends at\nnoon. See you there.', target: 'The open house starts at ten and ends at noon. See you there.', par: 6,
+        hints: [{ t: 'Click at the very start of the second line and press Backspace. That joins it to the line above.', spot: '#ed' }, { t: 'Type a space so the words don’t run together. Then do the same for the third line.', spot: '#ed' }] }
+    ] },
+  { id: 'l5', name: 'One space or two?', blurb: 'Typewriters, double spaces, and Find & Replace.',
+    how: `<p>Typewriters gave every letter the same width, so an i took as much room as an M. Typists put <b>two spaces</b> after each period so sentences stood apart.</p>
+      <div class="tw"><div class="twlabel">On a typewriter, every letter is the same width:</div><div class="twbox mono">Bring a dish.<span class="gap">  </span>Park on the street.<span class="gap">  </span>See you at ten.</div>
+      <div class="twlabel">Modern fonts fit each letter to its shape, and the double space just looks like a hole:</div><div class="twbox prop">Bring a dish.<span class="gap">  </span>Park on the street.<span class="gap">  </span>See you at ten.</div></div>
+      <p>Today, one space after a period is the standard. When a page is full of double spaces, <b>Find &amp; Replace</b> (${K(MOD)}-${K('F')}) fixes them all at once.</p>`,
+    keys: 'In Find & Replace, type two spaces in Find and one space in Replace, then click Replace All.',
+    tasks: [
+      { who: 'abuelo', text: 'I learned on a typewriter, so I still put two spaces after every period. Take out the extra spaces.', start: 'Bring a dish.  Park on the street.  Doors open at ten.', target: 'Bring a dish. Park on the street. Doors open at ten.', par: 4,
+        hints: [{ t: 'Click just before Park and press Backspace once.', spot: '#ed' }, { t: 'Do the same just before Doors.', spot: '#ed' }] },
+      { who: 'abuelo', text: `A whole letter of double spaces. Use ${tok('Find & Replace')} to fix them all at once.`, start: 'Dear neighbors,\nThe fall festival is Saturday.  There will be music.  Bring a chair.  Kids can paint pumpkins.\nThe plaza opens at ten.  Food trucks arrive at noon.  Fireworks start at dark.', target: 'Dear neighbors,\nThe fall festival is Saturday. There will be music. Bring a chair. Kids can paint pumpkins.\nThe plaza opens at ten. Food trucks arrive at noon. Fireworks start at dark.', par: 6,
+        after: 'Find & Replace works in almost every program: email, word processors, even web pages (as plain Find).',
+        hints: [{ t: `Press ${MOD}-F, or click Find & Replace above your copy.`, spot: '#findBtn' }, { t: 'In Find, press the space bar twice. Press Tab to move to Replace, and press the space bar once.', spot: '.fbar' }, { t: 'Click Replace All.', spot: '#replAll' }] }
+    ] },
+  { id: 'l6', name: 'Tab and switching', blurb: 'Move between boxes and between apps.',
+    how: `<p>${K('Tab')} jumps to the next box in a form, and ${K('Shift')}-${K('Tab')} jumps back. When you land in a box with text, all of it is selected, so typing replaces it.</p><p>${SWITCH} switches to another app that’s open. Keep holding ${isMac ? K('⌘') : K('Alt')} and tap ${K('Tab')} to step through them, then let go.</p>`,
+    keys: 'Tab works on almost every website with a form. Your hands never leave the keyboard.',
+    tasks: [
+      { who: 'rosa', form: [['name', 'Name'], ['city', 'City'], ['zip', 'ZIP code']], text: `Fill in the form: ${tok('Rosa')}, ${tok('Taos')}, ${tok('87571')}. Use ${tok('Tab')} to go from box to box.`, want: { name: 'Rosa', city: 'Taos', zip: '87571' }, par: 18,
+        hints: [{ t: 'Click in the Name box and type Rosa (with a capital R).', spot: '[data-f=name]' }, { t: 'Press Tab to jump to City, type Taos, press Tab again, and type the ZIP code.', spot: '[data-f=city]' }] },
+      { who: 'rosa', form: [['name', 'Name'], ['city', 'City'], ['zip', 'ZIP code']], text: `Oops, the city is spelled wrong. You’re in the ZIP box. Go back with ${tok('Shift-Tab')} and fix it.`, want: { name: 'Rosa', city: 'Taos', zip: '87571' }, prefill: { name: 'Rosa', city: 'Toas', zip: '87571' }, focus: 'zip', par: 7,
+        hints: [{ t: 'Hold Shift and press Tab. The City box is selected.', spot: '[data-f=city]' }, { t: 'Type Taos. It replaces the whole selection.', spot: '[data-f=city]' }] },
+      { who: 'danny', switcher: true, text: `Switch to another app and come back, using ${isMac ? tok('⌘-Tab') : tok('Alt-Tab')}. Any app will do.`, par: 0, noPar: true,
+        after: 'That’s how you hop between a document and an email, or a form and the paper you’re copying from.',
+        hints: [{ t: `Hold ${isMac ? '⌘ Command' : 'Alt'}, tap Tab once, and let go. Then do it again to come back here.`, spot: '.switcher' }] }
+    ] },
+  { id: 'l7', name: 'Shortcuts', blurb: 'Jump by word and line, and Select All.',
+    how: `<p>A few shortcuts save most of the trips with the mouse:</p><p>${LINE_END} jumps to the end of the line, and ${LINE_START} to the start. ${K(WORDMOD)}-${K('Backspace')} deletes a whole word at once. ${K(MOD)}-${K('A')} selects everything.</p>`,
+    keys: 'You don’t need all of them. Even one or two will make editing feel faster.',
+    tasks: [
+      { who: 'lucero', text: `Change the period at the very end to an exclamation point. Try ${isMac ? tok('⌘-→') : tok('End')} to jump there.`, start: 'Thank you all for coming to the open house this year.', target: 'Thank you all for coming to the open house this year!', par: 5,
+        hints: [{ t: 'Click anywhere in the sentence.', spot: '#ed' }, { t: `Press ${isMac ? '⌘-Right arrow' : 'End'} to jump to the end, press Backspace, then type ! (Shift and 1).`, spot: '#ed' }] },
+      { who: 'romero', text: `Delete ${tok('very')}. Try ${tok(WORDMOD + '-Backspace')} to delete a whole word at once.`, start: 'Bring a very big dish.', target: 'Bring a big dish.', par: 2,
+        hints: [{ t: 'Click just before big.', spot: '#ed' }, { t: `Hold ${WORDMOD} and press Backspace once.`, spot: '#ed' }] },
+      { who: 'lucero', text: `Replace the whole note with ${tok('Rain date: Sunday.')}`, start: 'See you on Saturday at the plaza!', target: 'Rain date: Sunday.', par: 23,
+        after: 'That’s the whole set. You edit like a pro.',
+        hints: [{ t: `Click in your copy and press ${MOD}-A.`, spot: '#ed' }, { t: 'Type the new note. It replaces everything that’s selected.', spot: '#ed' }] }
+    ] }
+];
+
+/* ================= engine ================= */
+const Game = { active: false, li: 0, ti: -1, task: null, moves: 0, results: [], waiting: false, hintLevel: 0, lastChanges: 0, sawEmpty: false };
+const noteEl = $('#note'), desk = $('#desk');
+function note(html, tone = 'tip') { noteEl.innerHTML = html; noteEl.className = 'note ' + tone; }
+function stroke() { if (!Game.active || Game.waiting || !Game.task || Game.task.noPar) return; Game.moves++; renderMoves(); }
+function starsFor(m, p) { return m <= p ? 3 : m <= p + Math.max(2, Math.ceil(p / 2)) ? 2 : 1; }
+function isUnlocked(i) { return i === 0 || data.settings.unlockAll || !!data.progress[LESSONS[i - 1].id]; }
+
+document.addEventListener('keydown', e => {
+  if ($('#game').hidden || !$('#overlay').hidden || $('#settings').open) return;
+  if (['Meta', 'Control', 'Alt', 'OS', 'Fn', 'AltGraph', 'Hyper', 'Super'].includes(e.key)) return;
+  if (e.key === 'Shift' && e.repeat) return;
+  if (!e.target.closest || !e.target.closest('#desk')) { if (!(modDown(e) && e.key.toLowerCase() === 'f')) return; }
+  stroke();
+  updateCaps(e);
+}, true);
+document.addEventListener('keyup', updateCaps, true);
+desk.addEventListener('mousedown', () => stroke(), true);
+function updateCaps(e) {
+  const b = $('#capsBadge'); if (!b || !e.getModifierState) return;
+  const on = e.getModifierState('CapsLock'); b.hidden = !on;
+}
+
+function startLesson(i) {
+  Object.assign(Game, { active: false, li: i, ti: -1, task: null, results: [], waiting: false });
+  $('#menu').hidden = true; $('#game').hidden = false;
+  $('#stitle').textContent = `Lesson ${i + 1}: ${LESSONS[i].name}`;
+  desk.innerHTML = ''; $('#reqWrap').innerHTML = ''; note('Read the card, then press Start.', 'tip');
+  renderDots(); renderQueue();
+  const L = LESSONS[i];
+  showCard(`<p class="kicker">Lesson ${i + 1} of ${LESSONS.length}</p><h2>${L.name}</h2>${L.how}<div class="howbox">${L.keys}</div>
+    <p class="keys">Each page has a <b>par</b>: the number of keystrokes and clicks an expert would need. Finish at or under par for three stars. A hint costs one move.</p>
+    <div class="card-actions"><button class="btn primary" id="goL">Start</button><button class="btn" id="backMenu">Back to menu</button></div>`);
+  $('#goL').onclick = () => { hideCard(); Game.active = true; nextTask(); };
+  $('#backMenu').onclick = toMenu;
+  setTimeout(() => { const b = $('#goL'); if (b) b.focus(); }, 60);
+}
+function nextTask() {
+  Game.ti++;
+  const tasks = LESSONS[Game.li].tasks;
+  if (Game.ti >= tasks.length) return lessonReport();
+  const t = Game.task = tasks[Game.ti];
+  Object.assign(Game, { moves: 0, hintLevel: 0, waiting: false, sawEmpty: false });
+  lastReplace = null;
+  buildDesk(t);
+  renderCard(); renderDots(); renderQueue();
+  note(t.form ? 'The boxes turn green as they match.' : t.switcher ? 'This page notices when you leave and come back.' : 'The red marks disappear as your copy matches.', 'tip');
+}
+function buildDesk(t) {
+  if (t.form) {
+    desk.innerHTML = `<div class="panel"><div class="ptitle"><h2>What it should say</h2></div><div class="sheet"><div class="proof">${t.form.map(([k, l]) => `<p><b style="font-family:'Atkinson Hyperlegible',sans-serif;font-size:15px">${l}:</b> ${esc(t.want[k])}</p>`).join('')}</div></div></div>
+      <div class="panel"><div class="ptitle"><h2>The form</h2><span class="left" id="left"></span></div><div class="sheet formsheet">${t.form.map(([k, l]) => `<label>${l}<input data-f="${k}" autocomplete="off" spellcheck="false" value="${esc((t.prefill || {})[k] || '')}"></label>`).join('')}</div></div>`;
+    desk.querySelectorAll('[data-f]').forEach(i => i.addEventListener('input', check));
+    if (t.focus) setTimeout(() => { const f = desk.querySelector(`[data-f=${t.focus}]`); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }, 50);
+    check(); return;
+  }
+  if (t.switcher) {
+    desk.innerHTML = `<div class="panel" style="grid-column:1/-1"><div class="sheet switcher"><div class="keys2">${SWITCH}</div><div class="big">Switch to another app, then come back here.</div><div class="st" id="swst">Waiting for you to switch away…</div></div></div>`;
+    Game.leftAt = 0; return;
+  }
+  desk.innerHTML = `<div class="panel"><div class="ptitle"><h2>Editor’s proof</h2><span class="sub">Make your copy match the red marks</span></div><div class="sheet proof" id="proof"></div>
+      <div class="legend"><span><span class="lx">struck</span> = delete</span><span><b>‸red</b> = add</span><span><b>␣</b> = space</span><span><b>¶</b> = new paragraph</span><span><b>↵</b> = new line</span></div></div>
+    <div class="panel"><div class="ptitle"><h2>Your copy</h2><span class="left" id="left"></span></div>
+      <div class="etool"><button class="tb" id="marksBtn" title="Show where paragraphs end">¶ Marks</button><button class="tb" id="findBtn" title="Find & Replace (${MOD}-F)">Find &amp; Replace</button><span class="capsbadge" id="capsBadge" hidden>Caps Lock is on</span></div>
+      <div class="fbar" id="fbar" hidden><label for="fFind">Find</label><input id="fFind" class="find" autocomplete="off" spellcheck="false"><label for="fRep">Replace</label><input id="fRep" autocomplete="off" spellcheck="false"><button class="tb" id="replAll">Replace All</button><span class="cnt" id="fCnt"></span><button class="tb" id="fClose" aria-label="Close Find">Done</button></div>
+      <div class="sheet editor" id="ed" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Your copy"></div></div>`;
+  ed = $('#ed');
+  try { document.execCommand('defaultParagraphSeparator', false, 'div'); } catch (e) {}
+  setText(t.start);
+  ed.addEventListener('input', () => { lastReplace = null; check(); });
+  ed.addEventListener('paste', e => { e.preventDefault(); const tx = (e.clipboardData.getData('text/plain') || '').replace(/\r/g, ''); document.execCommand('insertText', false, tx); });
+  ed.addEventListener('keydown', e => {
+    if (modDown(e) && e.key.toLowerCase() === 'z' && lastReplace != null) { e.preventDefault(); setText(lastReplace); lastReplace = null; check(); note('Replace All undone.', 'tip'); }
+    if (e.key === 'Tab') { e.preventDefault(); note('Tab doesn’t indent here. In forms, it jumps to the next box.', 'tip'); }
+  });
+  $('#marksBtn').onclick = () => { ed.classList.toggle('marks'); $('#marksBtn').classList.toggle('on'); };
+  $('#findBtn').onclick = openFind;
+  $('#fClose').onclick = () => { $('#fbar').hidden = true; ed.focus(); };
+  $('#replAll').onclick = replaceAll;
+  const fF = $('#fFind'), fR = $('#fRep');
+  fF.addEventListener('input', countFind);
+  [fF, fR].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); replaceAll(); } if (e.key === 'Escape') { $('#fbar').hidden = true; ed.focus(); } }));
+  check();
+}
+function openFind() { const b = $('#fbar'); if (!b) return; b.hidden = false; const f = $('#fFind'); f.focus(); f.select(); countFind(); }
+function countFind() { const f = $('#fFind').value; const n = f ? getText().split(f).length - 1 : 0; $('#fCnt').textContent = f ? `${n} found${f.trim() === '' ? ` (${f.length} space${f.length > 1 ? 's' : ''})` : ''}` : ''; }
+function replaceAll() {
+  const f = $('#fFind').value, r = $('#fRep').value;
+  if (!f) { note('Type what to look for in the Find box first.', 'tip'); $('#fFind').focus(); return; }
+  const cur = getText(), n = cur.split(f).length - 1;
+  if (!n) { note(`Nothing matches. ${f.trim() === '' ? 'Check how many spaces are in the Find box.' : ''}`, 'slip'); sfx.slip(); return; }
+  setText(cur.split(f).join(r)); lastReplace = cur;
+  note(`Replaced ${n} time${n > 1 ? 's' : ''}. ${MOD}-Z takes it back if that wasn’t right.`, 'tip');
+  countFind(); check();
+}
+document.addEventListener('keydown', e => {
+  if ($('#game').hidden || !$('#overlay').hidden || !Game.task) return;
+  if (modDown(e) && e.key.toLowerCase() === 'f') { e.preventDefault(); openFind(); }
+});
+function check() {
+  const t = Game.task; if (!t || Game.waiting) return;
+  if (t.form) {
+    let ok = 0;
+    desk.querySelectorAll('[data-f]').forEach(i => { const good = i.value === t.want[i.dataset.f]; i.classList.toggle('ok', good); if (good) ok++; });
+    const left = t.form.length - ok;
+    setLeft(left, t.form.length);
+    if (!left) complete();
+    return;
+  }
+  const cur = getText();
+  if (cur === '') Game.sawEmpty = true;
+  const r = proofHTML(cur, t.target);
+  const pf = $('#proof'); pf.innerHTML = r.html; pf.classList.toggle('clean', r.changes === 0);
+  if (Game.lastChanges && r.changes < Game.lastChanges && r.changes > 0) sfx.fix();
+  Game.lastChanges = r.changes;
+  setLeft(r.changes, null);
+  if (t.onCheck) { const m = t.onCheck(cur); if (m) note(m, 'slip'); }
+  if (r.changes === 0) {
+    if (t.undoTask && !Game.sawEmpty) { note('That’s the original. Delete everything first, then undo.', 'tip'); return; }
+    complete();
+  }
+}
+function setLeft(n, total) {
+  const l = $('#left'); if (!l) return;
+  l.textContent = n === 0 ? 'Matches!' : total ? `${n} box${n > 1 ? 'es' : ''} to fix` : `${n} mark${n > 1 ? 's' : ''} left`;
+  l.classList.toggle('clean', n === 0);
+  const bar = $('#req .pbar i'), tx = $('#req .ptext');
+  if (bar && Game.task) { const base = Game.task.form ? Game.task.form.length : Math.max(Game.startChanges || 1, n); bar.style.width = Math.round((1 - n / base) * 100) + '%'; }
+  if (tx) tx.textContent = l.textContent;
+}
+window.addEventListener('blur', () => { if (Game.task && Game.task.switcher && !Game.waiting) { Game.leftAt = Date.now(); const s = $('#swst'); if (s) s.textContent = 'You switched away. Now come back.'; } });
+window.addEventListener('focus', () => { if (Game.task && Game.task.switcher && !Game.waiting && Game.leftAt) { const s = $('#swst'); if (s) s.textContent = 'You’re back.'; complete(); } });
+document.addEventListener('visibilitychange', () => { if (!Game.task || !Game.task.switcher || Game.waiting) return; if (document.hidden) Game.leftAt = Date.now(); else if (Game.leftAt) complete(); });
+
+function renderCard() {
+  const t = Game.task, p = PEOPLE[t.who];
+  if (!t.form && !t.switcher) Game.startChanges = proofHTML(t.start, t.target).changes || 1;
+  $('#reqWrap').innerHTML = `<div class="req" id="req"><div class="who"><span class="avatar" style="background:${p.color}">${p.i}</span><div><span class="sig">${p.name}</span><span class="role">${p.role}</span></div></div>
+    <p class="rtext">${t.text}</p>
+    ${t.switcher ? '' : '<div class="prog"><span class="pbar"><i style="width:0"></i></span><span class="ptext"></span></div>'}
+    <div class="parline">${t.noPar ? '<span>No par on this one. Just try it.</span>' : `<span>Par <b>${t.par}</b></span><span class="slots" id="slots"></span><span>Moves <b id="mv">0</b></span>`}</div>
+    <div class="req-actions" id="reqActions"><button class="btn small" id="hintBtn">Hint (+1 move)</button></div></div>`;
+  $('#hintBtn').onclick = hint;
+  renderMoves();
+  if (t.form) check(); else if (!t.switcher) setLeft(Game.startChanges, null);
+  typeText($('#req .rtext'));
+}
+let typeTimer = null, finishTyping = null;
+function typeText(target) {
+  clearTimeout(typeTimer);
+  if (finishTyping) finishTyping();
+  if (!target) return;
+  target.style.minHeight = target.offsetHeight + 'px';
+  const nodes = [];
+  const walk = n => [...n.childNodes].forEach(c => { if (c.nodeType === 3) { if (c.textContent.length) nodes.push([c, c.textContent]); c.textContent = ''; } else walk(c); });
+  walk(target);
+  const hidden = new Set();
+  nodes.forEach(([n]) => { if (n.parentNode !== target) { n.parentNode.style.display = 'none'; hidden.add(n.parentNode); } });
+  const caret = el('span', 'caret'); target.appendChild(caret);
+  let ni = 0, ci = 0, done = false;
+  const finish = () => { if (done) return; done = true; finishTyping = null; clearTimeout(typeTimer); nodes.forEach(([n, t]) => { n.textContent = t; }); hidden.forEach(p => { p.style.display = ''; }); caret.remove(); };
+  finishTyping = finish;
+  if (reduced) return finish();
+  const card = target.closest('.req'); if (card) card.addEventListener('pointerdown', finish, { once: true });
+  const step = () => {
+    if (done || !target.isConnected) return;
+    if (ni >= nodes.length) return finish();
+    const [n, t] = nodes[ni];
+    if (ci === 0 && n.parentNode !== target) n.parentNode.style.display = '';
+    ci++; n.textContent = t.slice(0, ci); n.parentNode.insertBefore(caret, n.nextSibling);
+    const ch = t[ci - 1];
+    if (ci >= t.length) { ni++; ci = 0; }
+    if (ch !== ' ' && Math.random() < .45) tone(1700 + Math.random() * 500, .012, 'square', .006);
+    typeTimer = setTimeout(step, /[.!?]/.test(ch) ? 260 : /[,:]/.test(ch) ? 110 : 14 + Math.random() * 18);
+  };
+  typeTimer = setTimeout(step, 280);
+}
+function renderMoves() {
+  const t = Game.task; if (!t || t.noPar) return;
+  const mv = $('#mv'); if (mv) mv.textContent = Game.moves;
+  const s = $('#slots'); if (!s) return;
+  let h = ''; for (let i = 0; i < Math.max(t.par, Game.moves); i++) h += `<span class="slot${i < Game.moves ? (i < t.par ? ' used' : ' over') : ''}"></span>`;
+  s.innerHTML = h;
+}
+function complete() {
+  const t = Game.task; if (Game.waiting) return;
+  Game.waiting = true;
+  if (finishTyping) finishTyping();
+  const stars = t.noPar ? 3 : starsFor(Game.moves, t.par);
+  Game.results.push({ who: t.who, moves: Game.moves, par: t.par, stars, noPar: t.noPar });
+  if (ed && !t.form && !t.switcher) ed.contentEditable = 'false';
+  desk.querySelectorAll('[data-f]').forEach(i => { i.readOnly = true; });
+  const diffv = Game.moves - t.par;
+  $('#reqActions').innerHTML = `<span class="stamp" aria-hidden="true">${t.switcher ? 'BACK' : 'OK'}</span><span class="resline">${t.noPar ? 'Done!' : diffv < 0 ? `${-diffv} under par!` : diffv === 0 ? 'Right on par.' : `${diffv} over par.`} <span class="st">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span></span><button class="btn primary small" id="nextT" style="margin-left:auto">${Game.ti + 1 < LESSONS[Game.li].tasks.length ? 'Next page' : 'Finish lesson'}</button>`;
+  $('#nextT').onclick = nextTask;
+  note(t.after || (stars === 3 ? 'Clean copy.' : stars === 2 ? 'Done. There’s a shorter way; the hints show it.' : 'Done, the long way around. Try the hint route on a replay.'), stars === 3 || t.after ? 'good' : 'tip');
+  sfx.stamp(); renderDots(); renderQueue();
+  setTimeout(() => { const b = $('#nextT'); if (b) b.focus({ preventScroll: true }); }, 60);
+}
+function hint() {
+  const t = Game.task; if (!t || Game.waiting) return;
+  const h = t.hints[Math.min(Game.hintLevel, t.hints.length - 1)];
+  Game.hintLevel++;
+  if (!t.noPar) { Game.moves++; renderMoves(); }
+  sfx.hint();
+  note(`<b>Hint ${Math.min(Game.hintLevel, t.hints.length)} of ${t.hints.length}.</b> ${esc(h.t)}`, 'tip');
+  if (h.spot) document.querySelectorAll(h.spot).forEach(x => { x.classList.remove('spot'); void x.offsetWidth; x.classList.add('spot'); setTimeout(() => x.classList.remove('spot'), 4600); });
+}
+function renderDots() {
+  const tasks = LESSONS[Game.li].tasks;
+  $('#rdots').innerHTML = tasks.map((t, i) => { const r = Game.results[i]; return `<span class="rdot${r ? ' s' + r.stars : ''}${i === Game.ti && !Game.waiting ? ' cur' : ''}"></span>`; }).join('');
+}
+function renderQueue() {
+  const tasks = LESSONS[Game.li].tasks;
+  $('#queue').innerHTML = '<h4>Pages in this lesson</h4>' + tasks.map((t, i) => `<div class="${i < Game.results.length ? 'done' : ''}">${i === Game.ti ? '▸ ' : ''}${PEOPLE[t.who].name}: page ${i + 1}</div>`).join('');
+}
+function lessonReport() {
+  Game.active = false; Game.task = null;
+  const L = LESSONS[Game.li];
+  const scored = Game.results.filter(r => !r.noPar);
+  const tm = scored.reduce((a, r) => a + r.moves, 0), tp = scored.reduce((a, r) => a + r.par, 0);
+  const stars = tm <= tp ? 3 : tm <= Math.ceil(tp * 1.5) ? 2 : 1;
+  const prev = data.progress[L.id];
+  data.progress[L.id] = { stars: Math.max(stars, prev ? prev.stars : 0), best: prev ? Math.min(prev.best, tm) : tm };
+  save();
+  const next = LESSONS[Game.li + 1];
+  showCard(`<p class="kicker">Lesson ${Game.li + 1} complete</p><h2>${L.name}</h2>
+    <div class="bigstars">${[0, 1, 2].map(i => `<span class="${i < stars ? '' : 'off'}">★</span>`).join('')}</div>
+    <p>${stars === 3 ? 'At or under par. Sharp editing.' : stars === 2 ? `Close. Finish in ${tp} moves or fewer for the third star.` : 'All pages done. The hints show the quicker routes.'}</p>
+    <table class="report">${Game.results.map((r, i) => `<tr><td>Page ${i + 1}: ${PEOPLE[r.who].name}</td><td class="num">${r.noPar ? 'no par' : `${r.moves} moves, par ${r.par}`}</td><td>${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}</td></tr>`).join('')}
+    <tr><td><b>Total</b></td><td class="num"><b>${tm} moves, par ${tp}</b></td><td></td></tr></table>
+    <div class="card-actions">${next ? `<button class="btn primary" id="rNext">Next: ${next.name}</button>` : ''}<button class="btn${next ? '' : ' primary'}" id="rAgain">Replay</button><button class="btn" id="rMenu">Menu</button></div>`);
+  if (next) $('#rNext').onclick = () => { hideCard(); startLesson(Game.li + 1); };
+  $('#rAgain').onclick = () => { hideCard(); startLesson(Game.li); };
+  $('#rMenu').onclick = toMenu;
+  sfx.stamp();
+}
+function showCard(h) { $('#card').innerHTML = h; $('#overlay').hidden = false; }
+function hideCard() { $('#overlay').hidden = true; }
+function toMenu() { hideCard(); Game.active = false; Game.task = null; $('#game').hidden = true; $('#menu').hidden = false; renderMenu(); }
+$('#toMenu').onclick = toMenu;
+function renderMenu() {
+  const total = LESSONS.reduce((a, l) => a + ((data.progress[l.id] || {}).stars || 0), 0);
+  const nextIdx = LESSONS.findIndex((l, i) => isUnlocked(i) && !data.progress[l.id]);
+  $('#lessons').innerHTML = LESSONS.map((L, i) => { const pr = data.progress[L.id], un = isUnlocked(i); return `<button class="lcard${un ? '' : ' locked'}${i === nextIdx ? ' next' : ''}" data-i="${i}"><span class="ln">Lesson ${i + 1}</span><h3>${L.name}</h3><p>${L.blurb}</p><span class="lstars">${pr ? '★'.repeat(pr.stars) + '☆'.repeat(3 - pr.stars) : un ? '' : 'Locked'}</span></button>`; }).join('');
+  $('#lessons').querySelectorAll('.lcard').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.i; if (isUnlocked(i)) startLesson(i); }));
+  $('#menuTotal').textContent = `${total} of ${LESSONS.length * 3} stars. Each lesson opens the next.`;
+}
+const sSound = $('#sSound'), sUnlock = $('#sUnlock'), dlg = $('#settings');
+$('#openSettings').onclick = () => { sSound.checked = data.settings.sound; sUnlock.checked = data.settings.unlockAll; dlg.showModal(); };
+sSound.onchange = () => { data.settings.sound = sSound.checked; save(); };
+sUnlock.onchange = () => { data.settings.unlockAll = sUnlock.checked; save(); renderMenu(); };
+$('#sReset').onclick = () => { if (confirm('Clear all stars?')) { data.progress = {}; save(); renderMenu(); } };
+$('#sClose').onclick = () => dlg.close();
+renderMenu();
+})();
+</script>
+</body>
+</html>
